@@ -71,7 +71,7 @@
     .modal-msg { margin: 0 0 14px; font-size: 0.92rem; color: #4b5563; line-height: 1.45; }
     .modal-close-btn { background: #16a34a; margin-top: 0; }
 
-    /* Manual Entry Modal */
+    /* Manual Entry & Update Room Modal */
     .room-modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
     .history-header { padding: 14px 16px 10px; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
     .history-header h3 { margin: 0; font-size: 1.08rem; color: #0f172a; }
@@ -84,6 +84,21 @@
     .room-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
     .btn-room-cancel { background: #475569; margin-top: 0; }
     .btn-manual-ok { background: #4f46e5; margin-top: 0; }
+
+    /* Update Room Card & Checkbox */
+    .current-location-card { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.9rem; }
+    .current-location-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .current-location-row:last-child { margin-bottom: 0; }
+    .current-location-label { color: #475569; font-weight: 600; }
+    .current-location-val { color: #0f172a; font-weight: 700; }
+    .room-result-banner { display: none; text-align: center; padding: 14px 12px; border-radius: 10px; margin-bottom: 12px; font-weight: 700; font-size: 1.05rem; }
+    .room-result-banner.completed { display: block; background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+    .room-result-banner.error { display: block; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; font-size: 0.9rem; }
+    .room-countdown-sub { display: block; font-size: 0.8rem; font-weight: 500; margin-top: 4px; color: #15803d; }
+    .btn-room-save { background: #d97706; margin-top: 0; }
+    .btn-room-save:disabled { background: #fcd34d; color: #78350f; }
+    .check-label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9rem; font-weight: 600; color: #0f172a; cursor: pointer; user-select: none; }
+    .check-label input[type="checkbox"] { width: 17px; height: 17px; margin: 0; padding: 0; cursor: pointer; accent-color: #d97706; }
   </style>
 </head>
 <body>
@@ -140,10 +155,10 @@
         <input type="text" id="serialNo" readonly>
       </div>
 
-      <!-- History & Update Room Buttons (connected in next step) -->
+      <!-- History & Update Room Buttons -->
       <div class="action-btn-row">
         <button type="button" id="historyBtn" class="btn-history" disabled onclick="alert('Service History will be connected in the next step.')">📋 History</button>
-        <button type="button" id="updateRoomBtn" class="btn-update-room" disabled onclick="alert('Update Room will be connected in the next step.')">📍 Update Room</button>
+        <button type="button" id="updateRoomBtn" class="btn-update-room" disabled onclick="openUpdateRoomModal()">📍 Update Room</button>
       </div>
 
       <hr style="border:0; border-top:1px solid #e5e7eb; margin:16px 0;">
@@ -268,7 +283,7 @@
           <div class="field">
             <label>Printer ID *</label>
             <div class="prefix-input-group">
-              <span class="prefix-badge">MCTA-IT PRT_</span>
+              <span class="prefix-badge">MCTA_IT_PRT_</span>
               <input
                 type="text"
                 id="manualDigitsInput"
@@ -290,6 +305,58 @@
     </div>
   </div>
 
+  <!-- Update Room & Campus Pop-up Dialog -->
+  <div id="roomModal" class="modal-overlay">
+    <div class="room-modal-box">
+      <div class="history-header">
+        <h3>Update Room & Campus</h3>
+        <div id="roomModalSubtitle" class="history-subtitle"></div>
+      </div>
+      <div class="room-modal-body">
+        <div class="current-location-card">
+          <div class="current-location-row">
+            <span class="current-location-label">Current Room No:</span>
+            <span id="currentRoomDisplay" class="current-location-val">-</span>
+          </div>
+          <div class="current-location-row">
+            <span class="current-location-label">Current Campus:</span>
+            <span id="currentCampusDisplay" class="current-location-val">-</span>
+          </div>
+        </div>
+
+        <div id="roomResultBanner" class="room-result-banner"></div>
+
+        <form id="updateRoomForm">
+          <div class="field">
+            <label for="newRoomInput">New Room No *</label>
+            <input type="text" id="newRoomInput" required placeholder="e.g., S-204">
+          </div>
+
+          <div class="field">
+            <label for="newCampusSelect">Campus Location *</label>
+            <select id="newCampusSelect" required>
+              <option value="" disabled selected>Select campus...</option>
+              <option value="Main Campus">Main Campus</option>
+              <option value="Super City">Super City</option>
+            </select>
+          </div>
+
+          <div class="field" style="margin-bottom: 12px;">
+            <label class="check-label">
+              <input type="checkbox" id="atServiceCheckbox" onchange="toggleAtServiceMode()">
+              <span>At Service</span>
+            </label>
+          </div>
+
+          <div class="room-btn-row">
+            <button type="button" class="btn-room-cancel" onclick="closeUpdateRoomModal()">Close</button>
+            <button type="submit" id="confirmRoomUpdateBtn" class="btn-room-save">Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Success Modal -->
   <div id="successModal" class="modal-overlay">
     <div class="modal-box">
@@ -301,11 +368,15 @@
   </div>
 
   <script>
-    const WEBHOOK_URL = 'https://hook.us2.make.com/7t40ee6t6iykglecdjxliam3pvge9mq6';
-    const ASSET_PREFIX = 'MCTA-IT PRT_';
+    const WEBHOOK_URL = 'YOUR_NEW_PRINTER_WEBHOOK_URL';
+    const ASSET_PREFIX = 'MCTA_IT_PRT_';
 
     let html5QrCode;
     let isProcessingScan = false;
+    let currentAssetRoom = '-';
+    let currentAssetCampus = '-';
+    let roomAutoCloseTimer = null;
+    let roomCountdownInterval = null;
 
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.ready();
@@ -409,8 +480,15 @@
           document.getElementById('brand').value = data.brand || '';
           document.getElementById('model').value = data.model || '';
           document.getElementById('serialNo').value = data.serialNo || '';
-          document.getElementById('roomNo').value = (data.roomNo && String(data.roomNo).trim() !== '') ? String(data.roomNo).trim() : '';
-          document.getElementById('campus').value = (data.campusName && String(data.campusName).trim() !== '') ? String(data.campusName).trim() : '';
+
+          const fetchedRoom = (data.roomNo && String(data.roomNo).trim() !== '') ? String(data.roomNo).trim() : '';
+          const fetchedCampus = (data.campusName && String(data.campusName).trim() !== '') ? String(data.campusName).trim() : '';
+
+          document.getElementById('roomNo').value = fetchedRoom;
+          document.getElementById('campus').value = fetchedCampus;
+
+          currentAssetRoom = fetchedRoom !== '' ? fetchedRoom : 'Not assigned';
+          currentAssetCampus = fetchedCampus !== '' ? fetchedCampus : 'Not assigned';
 
           document.getElementById('submitBtn').disabled = false;
           document.getElementById('historyBtn').disabled = false;
@@ -422,6 +500,8 @@
           document.getElementById('serialNo').value = '';
           document.getElementById('roomNo').value = '';
           document.getElementById('campus').value = '';
+          currentAssetRoom = '-';
+          currentAssetCampus = '-';
           document.getElementById('submitBtn').disabled = true;
           document.getElementById('historyBtn').disabled = true;
           document.getElementById('updateRoomBtn').disabled = true;
@@ -475,6 +555,147 @@
       lookupAsset(`${ASSET_PREFIX}${digits}`);
     });
 
+    /* ================= UPDATE ROOM & CAMPUS ================= */
+    function clearRoomTimers() {
+      if (roomAutoCloseTimer) {
+        clearTimeout(roomAutoCloseTimer);
+        roomAutoCloseTimer = null;
+      }
+      if (roomCountdownInterval) {
+        clearInterval(roomCountdownInterval);
+        roomCountdownInterval = null;
+      }
+    }
+
+    function toggleAtServiceMode() {
+      const isAtService = document.getElementById('atServiceCheckbox').checked;
+      const roomInput = document.getElementById('newRoomInput');
+      const campusSelect = document.getElementById('newCampusSelect');
+
+      roomInput.required = !isAtService;
+      campusSelect.required = !isAtService;
+      roomInput.disabled = isAtService;
+      campusSelect.disabled = isAtService;
+
+      if (isAtService) {
+        roomInput.value = 'At service';
+      } else {
+        roomInput.value = '';
+      }
+    }
+
+    function openUpdateRoomModal() {
+      const assetNameVal = document.getElementById('assetName').value.trim();
+      const brandVal = document.getElementById('brand').value.trim();
+      const modelVal = document.getElementById('model').value.trim();
+      if (!assetNameVal) return;
+
+      clearRoomTimers();
+      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      document.getElementById('roomModalSubtitle').textContent = `${assetNameVal} (${brandVal} ${modelVal})`;
+      document.getElementById('currentRoomDisplay').textContent = currentAssetRoom;
+      document.getElementById('currentCampusDisplay').textContent = currentAssetCampus;
+
+      document.getElementById('updateRoomForm').reset();
+      document.getElementById('atServiceCheckbox').checked = false;
+      toggleAtServiceMode();
+
+      const banner = document.getElementById('roomResultBanner');
+      banner.className = 'room-result-banner';
+      banner.innerHTML = '';
+
+      const updateBtn = document.getElementById('confirmRoomUpdateBtn');
+      updateBtn.disabled = false;
+      updateBtn.textContent = 'Update';
+
+      document.getElementById('roomModal').style.display = 'flex';
+    }
+
+    function closeUpdateRoomModal() {
+      clearRoomTimers();
+      document.getElementById('roomModal').style.display = 'none';
+    }
+
+    document.getElementById('updateRoomForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearRoomTimers();
+
+      const assetNameVal = document.getElementById('assetName').value.trim();
+      const isAtService = document.getElementById('atServiceCheckbox').checked;
+      const newRoomVal = isAtService
+        ? 'At service'
+        : document.getElementById('newRoomInput').value.trim();
+      const newCampusVal = isAtService
+        ? (currentAssetCampus && currentAssetCampus !== 'Not assigned' && currentAssetCampus !== '-' ? currentAssetCampus : '')
+        : document.getElementById('newCampusSelect').value;
+
+      const oldRoomStr = (currentAssetRoom && currentAssetRoom !== 'Not assigned' && currentAssetRoom !== '-')
+        ? currentAssetRoom
+        : 'Unassigned';
+      const oldCampusStr = (currentAssetCampus && currentAssetCampus !== 'Not assigned' && currentAssetCampus !== '-')
+        ? currentAssetCampus
+        : 'Unassigned';
+      const relocationLog = `${oldRoomStr}, ${oldCampusStr} to ${newRoomVal}, ${newCampusVal || oldCampusStr}`;
+
+      const updateBtn = document.getElementById('confirmRoomUpdateBtn');
+      const banner = document.getElementById('roomResultBanner');
+      updateBtn.disabled = true;
+      updateBtn.textContent = 'Updating...';
+      banner.className = 'room-result-banner';
+
+      const body = new URLSearchParams({
+        action: 'updateRoom',
+        assetName: assetNameVal,
+        newRoom: newRoomVal,
+        newCampus: newCampusVal,
+        relocationLog: relocationLog
+      });
+
+      try {
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const result = rawText === 'Accepted' ? { success: true } : JSON.parse(rawText);
+
+        if (result.success) {
+          currentAssetRoom = newRoomVal;
+          currentAssetCampus = newCampusVal || currentAssetCampus;
+          document.getElementById('currentRoomDisplay').textContent = newRoomVal;
+          document.getElementById('currentCampusDisplay').textContent = currentAssetCampus;
+
+          // Update Room No & Campus on the main page immediately
+          document.getElementById('roomNo').value = newRoomVal;
+          if (!isAtService) {
+            document.getElementById('campus').value = newCampusVal;
+          }
+
+          updateBtn.textContent = 'Update';
+
+          let secondsLeft = 5;
+          banner.className = 'room-result-banner completed';
+          banner.innerHTML = `Completed<span class="room-countdown-sub">Closing automatically in ${secondsLeft}s...</span>`;
+
+          roomCountdownInterval = setInterval(() => {
+            secondsLeft -= 1;
+            if (secondsLeft > 0) {
+              const sub = banner.querySelector('.room-countdown-sub');
+              if (sub) sub.textContent = `Closing automatically in ${secondsLeft}s...`;
+            }
+          }, 1000);
+
+          roomAutoCloseTimer = setTimeout(() => {
+            closeUpdateRoomModal();
+          }, 5000);
+        } else {
+          throw new Error('Update failed');
+        }
+      } catch (err) {
+        banner.className = 'room-result-banner error';
+        banner.textContent = 'Error updating room. Please check Make.com scenario.';
+        updateBtn.disabled = false;
+        updateBtn.textContent = 'Update';
+      }
+    });
+
     function startScanner() {
       isProcessingScan = false;
       document.getElementById('submitBtn').disabled = true;
@@ -511,6 +732,8 @@
 
     function resetAndScan() {
       document.getElementById('serviceForm').reset();
+      currentAssetRoom = '-';
+      currentAssetCampus = '-';
       updateMmkRequirement();
       hideStatus();
       const btn = document.getElementById('submitBtn');
