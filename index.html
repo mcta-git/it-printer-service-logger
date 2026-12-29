@@ -67,9 +67,15 @@
     .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 9999; }
     .modal-box { background: #fff; width: 100%; max-width: 360px; border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
     .modal-icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; }
+    .modal-icon.danger { background: #fee2e2; color: #dc2626; }
     .modal-title { margin: 0 0 8px; font-size: 1.2rem; color: #0f172a; }
     .modal-msg { margin: 0 0 14px; font-size: 0.92rem; color: #4b5563; line-height: 1.45; }
     .modal-close-btn { background: #16a34a; margin-top: 0; }
+
+    .reg-status { padding: 9px 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; display: none; }
+    .reg-status.info { background: #e0f2fe; color: #075985; display: block; }
+    .reg-status.success { background: #dcfce7; color: #166534; display: block; }
+    .reg-status.error { background: #fee2e2; color: #991b1b; display: block; }
 
     /* Manual Entry & Update Room Modal */
     .room-modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
@@ -99,6 +105,39 @@
     .btn-room-save:disabled { background: #fcd34d; color: #78350f; }
     .check-label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9rem; font-weight: 600; color: #0f172a; cursor: pointer; user-select: none; }
     .check-label input[type="checkbox"] { width: 17px; height: 17px; margin: 0; padding: 0; cursor: pointer; accent-color: #d97706; }
+
+    /* Service History Modal (Matches Screenshot UI) */
+    .history-modal-box { background: #fff; width: 100%; max-width: 440px; max-height: 84vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .history-discarded-banner { display: none; margin: 10px 16px 0; padding: 10px 12px; background: #fee2e2; border: 1px solid #f87171; color: #991b1b; border-radius: 8px; font-size: 0.88rem; font-weight: 700; text-align: center; line-height: 1.4; }
+    .history-discarded-reason { display: block; margin-top: 4px; font-size: 0.82rem; font-weight: 500; color: #7f1d1d; }
+    .history-asset-meta { margin: 12px 16px 4px; padding: 12px 14px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 0.9rem; }
+    .history-meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .history-meta-row:last-child { margin-bottom: 0; }
+    .history-meta-label { color: #475569; font-weight: 600; }
+    .history-meta-val { color: #0f172a; font-weight: 700; }
+    .history-meta-price { color: #2563eb; font-weight: 700; }
+    .history-body { padding: 10px 18px 14px; overflow-y: auto; flex: 1; text-align: left; }
+    .history-empty { text-align: center; padding: 24px 8px; color: #6b7280; font-size: 0.92rem; }
+    .history-row { padding: 12px 0; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; line-height: 1.45; }
+    .history-row:last-child { border-bottom: none; }
+    .history-row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+    .history-date { font-weight: 700; color: #0f172a; }
+    .history-cost { font-weight: 700; color: #0f766e; white-space: nowrap; }
+    .history-type { color: #374151; }
+    .history-footer { padding: 12px 18px 18px; border-top: 1px solid #e5e7eb; background: #f8fafc; }
+    .history-total-bar { display: flex; flex-direction: column; gap: 4px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.92rem; font-weight: 700; }
+    .history-total-line { display: flex; justify-content: space-between; align-items: center; }
+
+    /* Discard Checkbox + Small Button Row */
+    .discard-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 4px 2px; }
+    .discard-row.is-disabled { opacity: 0.5; pointer-events: none; }
+    .discard-check-label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9rem; font-weight: 500; color: #334155; cursor: pointer; user-select: none; }
+    .discard-check-label input[type="checkbox"] { width: 17px; height: 17px; margin: 0; padding: 0; cursor: pointer; accent-color: #dc2626; }
+    .btn-discard-small { width: auto; margin-top: 0; padding: 6px 14px; font-size: 0.82rem; font-weight: 600; background: #dc2626; color: #fff; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+    .btn-discard-small:disabled { background: #fee2e2; color: #b91c1c; opacity: 0.85; cursor: not-allowed; }
+    .btn-discard-confirm { background: #dc2626; margin-top: 0; }
+    .btn-discard-confirm:disabled { background: #fca5a5; color: #7f1d1d; }
+    .history-close-btn { background: #334155; margin-top: 0; border-radius: 10px; }
   </style>
 </head>
 <body>
@@ -157,7 +196,7 @@
 
       <!-- History & Update Room Buttons -->
       <div class="action-btn-row">
-        <button type="button" id="historyBtn" class="btn-history" disabled onclick="alert('Service History will be connected in the next step.')">📋 History</button>
+        <button type="button" id="historyBtn" class="btn-history" disabled onclick="openServiceHistory()">📋 History</button>
         <button type="button" id="updateRoomBtn" class="btn-update-room" disabled onclick="openUpdateRoomModal()">📍 Update Room</button>
       </div>
 
@@ -305,6 +344,83 @@
     </div>
   </div>
 
+  <!-- Service History Pop-up Dialog -->
+  <div id="historyModal" class="modal-overlay">
+    <div class="history-modal-box">
+      <div class="history-header">
+        <h3>Service History</h3>
+        <div id="historySubtitle" class="history-subtitle"></div>
+      </div>
+      <div id="historyDiscardedBanner" class="history-discarded-banner"></div>
+      <div class="history-asset-meta">
+        <div class="history-meta-row">
+          <span class="history-meta-label">Purchased Date:</span>
+          <span id="historyPurchasedDate" class="history-meta-val">-</span>
+        </div>
+        <div class="history-meta-row">
+          <span class="history-meta-label">Age:</span>
+          <span id="historyDeviceAge" class="history-meta-val">-</span>
+        </div>
+        <div class="history-meta-row">
+          <span class="history-meta-label">Unit Price:</span>
+          <span id="historyUnitPrice" class="history-meta-price">-</span>
+        </div>
+      </div>
+      <div id="historyList" class="history-body"></div>
+      <div class="history-footer">
+        <div class="history-total-bar">
+          <div class="history-total-line">
+            <span id="historyCountLabel">Total Servicing Cost</span>
+            <span id="historyTotalCost">0 MMK</span>
+          </div>
+          <div class="history-total-line" style="font-size:0.84rem;">
+            <span>Total Parts Replaced</span>
+            <span id="historyTotalParts">0 parts</span>
+          </div>
+        </div>
+
+        <!-- Mandatory Checkbox + Small Discard Button -->
+        <div id="discardRow" class="discard-row">
+          <label class="discard-check-label">
+            <input type="checkbox" id="discardConfirmCheckbox" onchange="toggleDiscardButton()">
+            <span>Mark as Damaged</span>
+          </label>
+          <button type="button" id="discardBtn" class="btn-discard-small" disabled onclick="openDiscardConfirmModal()">Discard</button>
+        </div>
+
+        <button type="button" class="history-close-btn" onclick="closeHistoryModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discard Confirmation Pop-up Modal -->
+  <div id="discardConfirmModal" class="modal-overlay" style="z-index: 10000;">
+    <div class="modal-box">
+      <div class="modal-icon danger">!</div>
+      <h3 class="modal-title">Confirm Damaged?</h3>
+      <p id="discardModalMsg" class="modal-msg"></p>
+      <div class="field" style="text-align:left;">
+        <label for="discardRemarksInput">Remarks for Discarding</label>
+        <textarea id="discardRemarksInput" rows="2" placeholder="Reason for discard (e.g., Mainboard burnt, unrepairable)..."></textarea>
+      </div>
+      <div id="discardStatusBox" class="reg-status" style="text-align:center;"></div>
+      <div class="room-btn-row">
+        <button type="button" class="btn-room-cancel" onclick="closeDiscardConfirmModal()">Cancel</button>
+        <button type="button" id="confirmDiscardBtn" class="btn-discard-confirm" onclick="confirmDiscardAsset()">Yes, Discard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discarded Asset Alert Pop-up Modal -->
+  <div id="discardedAlertModal" class="modal-overlay" style="z-index: 10001;">
+    <div class="modal-box">
+      <div class="modal-icon danger">!</div>
+      <h3 class="modal-title">Asset Discarded</h3>
+      <p id="discardedAlertMsg" class="modal-msg"></p>
+      <button type="button" class="btn-discard-confirm" onclick="closeDiscardedAlertModal()">Close</button>
+    </div>
+  </div>
+
   <!-- Update Room & Campus Pop-up Dialog -->
   <div id="roomModal" class="modal-overlay">
     <div class="room-modal-box">
@@ -375,6 +491,10 @@
     let isProcessingScan = false;
     let currentAssetRoom = '-';
     let currentAssetCampus = '-';
+    let currentAssetPurchasedDate = '';
+    let currentAssetPrice = '';
+    let currentAssetCondition = '';
+    let currentAssetRemarks = '';
     let roomAutoCloseTimer = null;
     let roomCountdownInterval = null;
 
@@ -384,6 +504,12 @@
       if (typeof window.Telegram.WebApp.onEvent === 'function') {
         window.Telegram.WebApp.onEvent('scanQrPopupClosed', showFloatingMenu);
       }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text ?? '';
+      return div.innerHTML;
     }
 
     function showFloatingMenu() {
@@ -489,11 +615,20 @@
 
           currentAssetRoom = fetchedRoom !== '' ? fetchedRoom : 'Not assigned';
           currentAssetCampus = fetchedCampus !== '' ? fetchedCampus : 'Not assigned';
+          currentAssetPurchasedDate = (data.purchasedDate && String(data.purchasedDate).trim() !== '') ? String(data.purchasedDate).trim() : '';
+          currentAssetPrice = (data.price && String(data.price).trim() !== '') ? String(data.price).trim() : '';
+          currentAssetCondition = (data.condition && String(data.condition).trim() !== '') ? String(data.condition).trim() : '';
+          currentAssetRemarks = (data.remarks && String(data.remarks).trim() !== '') ? String(data.remarks).trim() : '';
 
           document.getElementById('submitBtn').disabled = false;
           document.getElementById('historyBtn').disabled = false;
           document.getElementById('updateRoomBtn').disabled = false;
           showStatus(`Name: ${data.assetName} (${data.brand} ${data.model})`, 'success');
+
+          if (currentAssetCondition.toLowerCase().includes('discarded')) {
+            showStatus(`⚠️ ${data.assetName} is ${currentAssetCondition}`, 'error');
+            showDiscardedAlertModal(data.assetName, currentAssetCondition, currentAssetRemarks);
+          }
         } else {
           document.getElementById('brand').value = '';
           document.getElementById('model').value = '';
@@ -502,6 +637,10 @@
           document.getElementById('campus').value = '';
           currentAssetRoom = '-';
           currentAssetCampus = '-';
+          currentAssetPurchasedDate = '';
+          currentAssetPrice = '';
+          currentAssetCondition = '';
+          currentAssetRemarks = '';
           document.getElementById('submitBtn').disabled = true;
           document.getElementById('historyBtn').disabled = true;
           document.getElementById('updateRoomBtn').disabled = true;
@@ -555,16 +694,245 @@
       lookupAsset(`${ASSET_PREFIX}${digits}`);
     });
 
+    /* ================= SERVICE HISTORY & DISCARD ================= */
+    function calculateDeviceAge(dateStr) {
+      if (!dateStr) return '-';
+      const parsed = new Date(dateStr);
+      if (isNaN(parsed.getTime())) return '-';
+
+      const today = new Date();
+      if (parsed > today) return '0 months';
+
+      let years = today.getFullYear() - parsed.getFullYear();
+      let months = today.getMonth() - parsed.getMonth();
+
+      if (today.getDate() < parsed.getDate()) months -= 1;
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+
+      const parts = [];
+      if (years > 0) parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
+      if (months > 0) parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
+      return parts.length > 0 ? parts.join(', ') : 'Less than 1 month';
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').style.display = 'none';
+    }
+
+    function toggleDiscardButton() {
+      const isChecked = document.getElementById('discardConfirmCheckbox').checked;
+      document.getElementById('discardBtn').disabled = !isChecked;
+    }
+
+    function openDiscardConfirmModal() {
+      const assetNameVal = document.getElementById('assetName').value.trim();
+      if (!assetNameVal) return;
+
+      document.getElementById('discardModalMsg').innerHTML =
+        `Are you sure you want to mark <strong>${escapeHtml(assetNameVal)}</strong> as <strong>Damaged &amp; Discarded</strong>?`;
+      document.getElementById('discardRemarksInput').value = '';
+
+      const statusBox = document.getElementById('discardStatusBox');
+      statusBox.textContent = '';
+      statusBox.className = 'reg-status';
+
+      const btn = document.getElementById('confirmDiscardBtn');
+      btn.disabled = false;
+      btn.textContent = 'Yes, Discard';
+
+      document.getElementById('discardConfirmModal').style.display = 'flex';
+    }
+
+    function closeDiscardConfirmModal() {
+      document.getElementById('discardConfirmModal').style.display = 'none';
+    }
+
+    function showDiscardedAlertModal(assetName, condition, remarks) {
+      const condText = condition ? escapeHtml(condition) : 'Damaged & Discarded';
+      const remarkHtml = remarks ? `<br><br><strong>Remarks:</strong> ${escapeHtml(remarks)}` : '';
+      document.getElementById('discardedAlertMsg').innerHTML =
+        `<strong>${escapeHtml(assetName)}</strong><br>Condition: <strong style="color:#dc2626;">${condText}</strong>${remarkHtml}`;
+      document.getElementById('discardedAlertModal').style.display = 'flex';
+    }
+
+    function closeDiscardedAlertModal() {
+      document.getElementById('discardedAlertModal').style.display = 'none';
+    }
+
+    async function confirmDiscardAsset() {
+      const assetNameVal = document.getElementById('assetName').value.trim();
+      const remarksVal = document.getElementById('discardRemarksInput').value.trim();
+      const btn = document.getElementById('confirmDiscardBtn');
+      const statusBox = document.getElementById('discardStatusBox');
+
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      statusBox.textContent = '';
+      statusBox.className = 'reg-status';
+
+      const body = new URLSearchParams({
+        action: 'discardAsset',
+        assetName: assetNameVal,
+        condition: 'Damaged & Discarded',
+        remarks: remarksVal
+      });
+
+      try {
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const result = rawText === 'Accepted' ? { success: true } : JSON.parse(rawText);
+
+        if (result.success) {
+          currentAssetCondition = 'Damaged & Discarded';
+          if (remarksVal) currentAssetRemarks = remarksVal;
+
+          statusBox.textContent = `${assetNameVal} marked as "Damaged & Discarded".`;
+          statusBox.className = 'reg-status success';
+          btn.textContent = 'Done ✓';
+
+          document.getElementById('discardConfirmCheckbox').checked = false;
+          document.getElementById('discardBtn').disabled = true;
+
+          setTimeout(() => {
+            closeDiscardConfirmModal();
+            closeHistoryModal();
+            showStatus(`⚠️ ${assetNameVal} marked as Damaged & Discarded.`, 'error');
+          }, 1500);
+        } else {
+          throw new Error('Discard update failed');
+        }
+      } catch (err) {
+        statusBox.textContent = 'Error updating Condition in sheet. Check Make.com.';
+        statusBox.className = 'reg-status error';
+        btn.disabled = false;
+        btn.textContent = 'Yes, Discard';
+      }
+    }
+
+    async function openServiceHistory() {
+      const assetNameVal = document.getElementById('assetName').value.trim();
+      const brandVal = document.getElementById('brand').value.trim();
+      const modelVal = document.getElementById('model').value.trim();
+      if (!assetNameVal) return;
+
+      document.getElementById('fabMenuWrap').classList.remove('is-open');
+
+      const isDiscarded = currentAssetCondition.toLowerCase().includes('discarded');
+      const discardedBanner = document.getElementById('historyDiscardedBanner');
+      const discardRow = document.getElementById('discardRow');
+      const discardCheckbox = document.getElementById('discardConfirmCheckbox');
+      const discardBtn = document.getElementById('discardBtn');
+
+      if (isDiscarded) {
+        const reasonHtml = currentAssetRemarks
+          ? `<span class="history-discarded-reason">Remark: ${escapeHtml(currentAssetRemarks)}</span>`
+          : '';
+        discardedBanner.innerHTML = `⚠️ ${escapeHtml(assetNameVal)} is Discarded as Damaged${reasonHtml}`;
+        discardedBanner.style.display = 'block';
+        discardCheckbox.checked = true;
+        discardCheckbox.disabled = true;
+        discardBtn.disabled = true;
+        discardRow.classList.add('is-disabled');
+      } else {
+        discardedBanner.style.display = 'none';
+        discardedBanner.innerHTML = '';
+        discardCheckbox.checked = false;
+        discardCheckbox.disabled = false;
+        discardBtn.disabled = true;
+        discardRow.classList.remove('is-disabled');
+      }
+
+      document.getElementById('historySubtitle').textContent = `${assetNameVal} (${brandVal} ${modelVal})`;
+      document.getElementById('historyPurchasedDate').textContent = currentAssetPurchasedDate || '-';
+      document.getElementById('historyDeviceAge').textContent = calculateDeviceAge(currentAssetPurchasedDate);
+
+      const numericUnitPrice = parseFloat(String(currentAssetPrice).replace(/[^0-9.-]/g, '')) || 0;
+      document.getElementById('historyUnitPrice').textContent =
+        numericUnitPrice > 0 ? `${numericUnitPrice.toLocaleString('en-US')} MMK` : '-';
+
+      document.getElementById('historyList').innerHTML = '<div class="history-empty">Loading service history...</div>';
+      document.getElementById('historyCountLabel').textContent = 'Total Servicing Cost';
+      document.getElementById('historyTotalCost').textContent = '...';
+      document.getElementById('historyTotalParts').textContent = '...';
+      document.getElementById('historyModal').style.display = 'flex';
+
+      try {
+        const body = new URLSearchParams({ action: 'history', assetName: assetNameVal });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const data = rawText === 'Accepted' ? { history: [] } : JSON.parse(rawText);
+        const records = Array.isArray(data.history) ? data.history : (Array.isArray(data) ? data : []);
+
+        if (records.length === 0) {
+          document.getElementById('historyList').innerHTML =
+            '<div class="history-empty">No previous service records found for this printer.</div>';
+          document.getElementById('historyCountLabel').textContent = 'Total Servicing Cost (0 records)';
+          document.getElementById('historyTotalCost').textContent = '0 MMK';
+          document.getElementById('historyTotalParts').textContent = '0 parts';
+          return;
+        }
+
+        let totalMMK = 0;
+        let totalUSD = 0;
+        let totalParts = 0;
+
+        const rowsHtml = records.map((item, idx) => {
+          const dateVal = item.date ?? item['Date (H)'] ?? item['7'] ?? '-';
+          const part1 = String(item.replacedPart1 ?? item['Replaced Part-1 (I)'] ?? item['8'] ?? '').trim();
+          const part2 = String(item.replacedPart2 ?? item['Replaced Part-2 (J)'] ?? item['9'] ?? '').trim();
+          const others = String(item.others ?? item['Others (K)'] ?? item['10'] ?? '').trim();
+          const rawMMK = item.costMMK ?? item['Parts & Servicing Cost (MMK) (L)'] ?? item['11'] ?? 0;
+          const rawUSD = item.costUSD ?? item['Parts & Servicing Cost (USD) (M)'] ?? item['12'] ?? 0;
+
+          if (part1) totalParts += 1;
+          if (part2) totalParts += 1;
+
+          const numericMMK = parseFloat(String(rawMMK).replace(/[^0-9.-]/g, '')) || 0;
+          const numericUSD = parseFloat(String(rawUSD).replace(/[^0-9.-]/g, '')) || 0;
+          totalMMK += numericMMK;
+          totalUSD += numericUSD;
+
+          const costParts = [];
+          if (numericMMK > 0) costParts.push(`${numericMMK.toLocaleString('en-US')} MMK`);
+          if (numericUSD > 0) costParts.push(`$${numericUSD.toLocaleString('en-US')}`);
+          const formattedCost = costParts.length > 0 ? costParts.join(' + ') : '0 MMK';
+
+          const detailsList = [part1, part2, others].filter(Boolean).join(', ') || 'General Servicing';
+
+          return `
+            <div class="history-row">
+              <div class="history-row-top">
+                <span class="history-date">${idx + 1}. ${escapeHtml(String(dateVal))}</span>
+                <span class="history-cost">${escapeHtml(formattedCost)}</span>
+              </div>
+              <div class="history-type">${escapeHtml(detailsList)}</div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('historyList').innerHTML = rowsHtml;
+        document.getElementById('historyCountLabel').textContent =
+          `Total Servicing Cost (${records.length} ${records.length === 1 ? 'record' : 'records'})`;
+        const totalCostStr = totalUSD > 0
+          ? `${totalMMK.toLocaleString('en-US')} MMK + $${totalUSD.toLocaleString('en-US')}`
+          : `${totalMMK.toLocaleString('en-US')} MMK`;
+        document.getElementById('historyTotalCost').textContent = totalCostStr;
+        document.getElementById('historyTotalParts').textContent = `${totalParts} ${totalParts === 1 ? 'part' : 'parts'}`;
+      } catch (err) {
+        document.getElementById('historyList').innerHTML =
+          '<div class="history-empty" style="color:#991b1b;">Error loading service history. Please check Make.com scenario.</div>';
+        document.getElementById('historyTotalCost').textContent = '-';
+        document.getElementById('historyTotalParts').textContent = '-';
+      }
+    }
+
     /* ================= UPDATE ROOM & CAMPUS ================= */
     function clearRoomTimers() {
-      if (roomAutoCloseTimer) {
-        clearTimeout(roomAutoCloseTimer);
-        roomAutoCloseTimer = null;
-      }
-      if (roomCountdownInterval) {
-        clearInterval(roomCountdownInterval);
-        roomCountdownInterval = null;
-      }
+      if (roomAutoCloseTimer) { clearTimeout(roomAutoCloseTimer); roomAutoCloseTimer = null; }
+      if (roomCountdownInterval) { clearInterval(roomCountdownInterval); roomCountdownInterval = null; }
     }
 
     function toggleAtServiceMode() {
@@ -577,11 +945,7 @@
       roomInput.disabled = isAtService;
       campusSelect.disabled = isAtService;
 
-      if (isAtService) {
-        roomInput.value = 'At Service';
-      } else {
-        roomInput.value = '';
-      }
+      roomInput.value = isAtService ? 'At Service' : '';
     }
 
     function openUpdateRoomModal() {
@@ -662,7 +1026,6 @@
           document.getElementById('currentRoomDisplay').textContent = newRoomVal;
           document.getElementById('currentCampusDisplay').textContent = currentAssetCampus;
 
-          // Update Room No & Campus on the main page immediately
           document.getElementById('roomNo').value = newRoomVal;
           if (!isAtService) {
             document.getElementById('campus').value = newCampusVal;
@@ -734,6 +1097,10 @@
       document.getElementById('serviceForm').reset();
       currentAssetRoom = '-';
       currentAssetCampus = '-';
+      currentAssetPurchasedDate = '';
+      currentAssetPrice = '';
+      currentAssetCondition = '';
+      currentAssetRemarks = '';
       updateMmkRequirement();
       hideStatus();
       const btn = document.getElementById('submitBtn');
