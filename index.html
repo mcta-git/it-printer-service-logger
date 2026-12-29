@@ -578,7 +578,7 @@
       campusSelect.disabled = isAtService;
 
       if (isAtService) {
-        roomInput.value = 'At service';
+        roomInput.value = 'At Service';
       } else {
         roomInput.value = '';
       }
@@ -623,7 +623,7 @@
       const assetNameVal = document.getElementById('assetName').value.trim();
       const isAtService = document.getElementById('atServiceCheckbox').checked;
       const newRoomVal = isAtService
-        ? 'At service'
+        ? 'At Service'
         : document.getElementById('newRoomInput').value.trim();
       const newCampusVal = isAtService
         ? (currentAssetCampus && currentAssetCampus !== 'Not assigned' && currentAssetCampus !== '-' ? currentAssetCampus : '')
