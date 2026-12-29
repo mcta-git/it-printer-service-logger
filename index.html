@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Printer Service QR Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; color: #1f2937; }
+    .card { max-width: 480px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h2 { margin-top: 0; font-size: 1.25rem; color: #0f172a; }
+    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 16px; display: none; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; color: #374151; }
+    .hint { font-weight: 400; color: #6b7280; font-size: 0.78rem; }
+    .req-star { color: #dc2626; font-weight: 700; display: none; }
+    .req-star.is-visible { display: inline; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.96rem; box-sizing: border-box; background: #fff; }
+    input[readonly], input:disabled, select:disabled { background-color: #e5e7eb; color: #374151; cursor: not-allowed; font-weight: 600; }
+    input.input-error { border-color: #dc2626; background-color: #fef2f2; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button { width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 0.98rem; font-weight: 600; cursor: pointer; margin-top: 8px; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-secondary { background: #4b5563; margin-bottom: 12px; }
+
+    /* Card Header */
+    .card-header { position: relative; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; min-height: 36px; }
+    .card-header h2 { margin: 0; padding-right: 46px; }
+
+    /* Fixed Floating Dot Menu */
+    .fab-menu-wrap { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; align-items: center; justify-content: flex-end; z-index: 9000; opacity: 0; pointer-events: none; transform: scale(0.85); transition: opacity 0.25s ease, transform 0.25s ease; }
+    .fab-menu-wrap.is-visible { opacity: 1; pointer-events: auto; transform: scale(1); }
+    .fab-slide-items { display: flex; align-items: center; gap: 6px; margin-right: 8px; overflow: hidden; max-width: 0; opacity: 0; transform: translateX(18px); pointer-events: none; transition: max-width 0.3s ease, opacity 0.25s ease, transform 0.3s ease; white-space: nowrap; }
+    .fab-menu-wrap.is-open .fab-slide-items { max-width: 340px; opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .fab-action-btn { width: auto; margin: 0; padding: 7px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: none; color: #fff; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); white-space: nowrap; }
+    .fab-action-btn.inventory { background: #16a34a; }
+    .fab-action-btn.at-service { background: #d97706; }
+    .fab-action-btn.damaged { background: #dc2626; }
+    .fab-dot-btn { width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; background: #6b7280; color: #fff; border: none; font-size: 1.2rem; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(107, 114, 128, 0.45); transition: background 0.2s ease, transform 0.2s ease; flex-shrink: 0; }
+    .fab-menu-wrap.is-open .fab-dot-btn { background: #dc2626; transform: rotate(90deg); }
+
+    /* Top Row */
+    .top-action-row { display: grid; grid-template-columns: 3fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .btn-native-scan { background: #0284c7; margin-top: 0; padding: 12px 8px; font-size: 0.95rem; }
+    .btn-register { background: #7c3aed; margin-top: 0; padding: 12px 6px; font-size: 0.9rem; white-space: nowrap; }
+
+    /* Asset Name + Manual Button Row */
+    .asset-input-row { display: flex; gap: 8px; align-items: stretch; }
+    .asset-input-row input { flex: 1; min-width: 0; }
+    .btn-manual { width: auto; margin-top: 0; padding: 0 14px; background: #4f46e5; font-size: 0.92rem; white-space: nowrap; flex-shrink: 0; }
+
+    .action-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px; margin-bottom: 4px; }
+    .btn-history { background: #0f766e; margin-top: 0; font-size: 0.92rem; padding: 11px 8px; }
+    .btn-history:disabled { background: #99f6e4; color: #115e59; opacity: 0.65; }
+    .btn-update-room { background: #d97706; margin-top: 0; font-size: 0.92rem; padding: 11px 8px; }
+    .btn-update-room:disabled { background: #fde68a; color: #92400e; opacity: 0.65; }
+
+    .status { padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; display: none; }
+    .status.error { background: #fee2e2; color: #991b1b; display: block; }
+    .status.success { background: #dcfce7; color: #166534; display: block; }
+    .status.info { background: #e0f2fe; color: #075985; display: block; }
+
+    .field-error-text { color: #dc2626; font-size: 0.78rem; margin-top: 4px; display: none; font-weight: 600; }
+
+    /* Shared Modal Overlay */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 9999; }
+    .modal-box { background: #fff; width: 100%; max-width: 360px; border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .modal-icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; }
+    .modal-title { margin: 0 0 8px; font-size: 1.2rem; color: #0f172a; }
+    .modal-msg { margin: 0 0 14px; font-size: 0.92rem; color: #4b5563; line-height: 1.45; }
+    .modal-close-btn { background: #16a34a; margin-top: 0; }
+
+    /* Manual Entry Modal */
+    .room-modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .history-header { padding: 14px 16px 10px; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
+    .history-header h3 { margin: 0; font-size: 1.08rem; color: #0f172a; }
+    .history-subtitle { margin: 3px 0 0; font-size: 0.82rem; color: #475569; font-weight: 600; }
+    .room-modal-body { padding: 16px 18px 18px; }
+    .prefix-input-group { display: flex; align-items: stretch; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; background: #fff; }
+    .prefix-badge { background: #e5e7eb; color: #1f2937; font-weight: 700; font-size: 0.98rem; padding: 10px 12px; display: flex; align-items: center; border-right: 1px solid #d1d5db; user-select: none; white-space: nowrap; }
+    .prefix-input-group input { border: none; border-radius: 0; font-weight: 700; letter-spacing: 1px; }
+    .manual-error-text { color: #991b1b; font-size: 0.82rem; margin-top: 6px; display: none; }
+    .room-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+    .btn-room-cancel { background: #475569; margin-top: 0; }
+    .btn-manual-ok { background: #4f46e5; margin-top: 0; }
+  </style>
+</head>
+<body>
+  <!-- Floating Dot Menu -->
+  <div id="fabMenuWrap" class="fab-menu-wrap">
+    <div class="fab-slide-items">
+      <button type="button" class="fab-action-btn inventory" onclick="alert('Inventory view will be connected in the next step.')">📦 Inventory</button>
+      <button type="button" class="fab-action-btn at-service" onclick="alert('At Service view will be connected in the next step.')">🛠️ At Service</button>
+      <button type="button" class="fab-action-btn damaged" onclick="alert('Damaged List will be connected in the next step.')">⚠️ Damaged List</button>
+    </div>
+    <button type="button" id="fabDotBtn" class="fab-dot-btn" aria-label="Open menu" onclick="toggleFabMenu(event)">⋮</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Printer Repair Log</h2>
+    </div>
+
+    <div id="statusBox" class="status"></div>
+
+    <!-- Top Action Row: Scan Printer QR + Register -->
+    <div class="top-action-row" id="topActionRow">
+      <button type="button" id="nativeScanBtn" class="btn-native-scan" onclick="openTelegramQrScanner()">📷 Scan Printer QR</button>
+      <button type="button" id="registerBtn" class="btn-register" onclick="alert('Register modal will be connected in the next step.')">➕ Register</button>
+    </div>
+
+    <!-- Fallback Browser QR Reader -->
+    <div id="reader"></div>
+    <button type="button" id="rescanBtn" class="btn-secondary" style="display:none;" onclick="resetAndScan()">Scan Another QR</button>
+
+    <form id="serviceForm">
+      <!-- Auto-filled & Locked Fields from Asset_ID Sheet -->
+      <div class="field">
+        <label>Asset Name (From QR)</label>
+        <div class="asset-input-row">
+          <input type="text" id="assetName" readonly required placeholder="Scan printer QR above...">
+          <button type="button" id="manualBtn" class="btn-manual" onclick="openManualModal()">⌨️</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Brand</label>
+          <input type="text" id="brand" readonly required>
+        </div>
+        <div class="field">
+          <label>Model</label>
+          <input type="text" id="model" readonly required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Serial No</label>
+        <input type="text" id="serialNo" readonly>
+      </div>
+
+      <!-- History & Update Room Buttons (connected in next step) -->
+      <div class="action-btn-row">
+        <button type="button" id="historyBtn" class="btn-history" disabled onclick="alert('Service History will be connected in the next step.')">📋 History</button>
+        <button type="button" id="updateRoomBtn" class="btn-update-room" disabled onclick="alert('Update Room will be connected in the next step.')">📍 Update Room</button>
+      </div>
+
+      <hr style="border:0; border-top:1px solid #e5e7eb; margin:16px 0;">
+
+      <!-- Location & PO -->
+      <div class="grid-2">
+        <div class="field">
+          <label>Room No *</label>
+          <input type="text" id="roomNo" required placeholder="e.g., VP Office">
+        </div>
+        <div class="field">
+          <label>Campus</label>
+          <input type="text" id="campus" readonly placeholder="Auto-filled...">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>PO No / PR</label>
+          <input type="text" id="poNo" placeholder="e.g., IT2601_006">
+        </div>
+        <div class="field">
+          <label>Date <span class="hint">(MM Time)</span></label>
+          <input type="date" id="date">
+        </div>
+      </div>
+
+      <!-- Replaced Part-1 & Replaced Part-2 -->
+      <div class="field">
+        <label for="replacedPart1">Replaced Part-1</label>
+        <select id="replacedPart1" onchange="updateMmkRequirement()">
+          <option value="">-- None --</option>
+          <option value="New Drum">New Drum</option>
+          <option value="New Color/BK Print Head">New Color/BK Print Head</option>
+          <option value="New Blade">New Blade</option>
+          <option value="New Film">New Film</option>
+          <option value="New Color Printer Head">New Color Printer Head</option>
+          <option value="New Scanning Card">New Scanning Card</option>
+          <option value="New B/K Printer Head">New B/K Printer Head</option>
+          <option value="New Pressure Roller">New Pressure Roller</option>
+          <option value="New Power Supply">New Power Supply</option>
+          <option value="New Heater Roller">New Heater Roller</option>
+          <option value="New Ink Absorber">New Ink Absorber</option>
+          <option value="New Relay">New Relay</option>
+          <option value="New Print Head">New Print Head</option>
+          <option value="New Ink box">New Ink box</option>
+          <option value="New Pickup Roller">New Pickup Roller</option>
+          <option value="New Printer's Main Card">New Printer's Main Card</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="replacedPart2">Replaced Part-2</label>
+        <select id="replacedPart2" onchange="updateMmkRequirement()">
+          <option value="">-- None --</option>
+          <option value="New Drum">New Drum</option>
+          <option value="New Color/BK Print Head">New Color/BK Print Head</option>
+          <option value="New Blade">New Blade</option>
+          <option value="New Film">New Film</option>
+          <option value="New Color Printer Head">New Color Printer Head</option>
+          <option value="New Scanning Card">New Scanning Card</option>
+          <option value="New B/K Printer Head">New B/K Printer Head</option>
+          <option value="New Pressure Roller">New Pressure Roller</option>
+          <option value="New Power Supply">New Power Supply</option>
+          <option value="New Heater Roller">New Heater Roller</option>
+          <option value="New Ink Absorber">New Ink Absorber</option>
+          <option value="New Relay">New Relay</option>
+          <option value="New Print Head">New Print Head</option>
+          <option value="New Ink box">New Ink box</option>
+          <option value="New Pickup Roller">New Pickup Roller</option>
+          <option value="New Printer's Main Card">New Printer's Main Card</option>
+        </select>
+      </div>
+
+      <!-- Others Dropdown -->
+      <div class="field">
+        <label for="others">Others</label>
+        <select id="others" onchange="updateMmkRequirement()">
+          <option value="">-- None --</option>
+          <option value="Servicing">Servicing</option>
+          <option value="Counter Reset">Counter Reset</option>
+          <option value="Film Oil">Film Oil</option>
+        </select>
+      </div>
+
+      <!-- Costs: MMK (Mandatory when Part-1, Part-2, or Others is selected) + USD (Optional) -->
+      <div class="grid-2">
+        <div class="field">
+          <label for="costMMK">Cost (MMK) <span id="mmkReqStar" class="req-star">*</span></label>
+          <input type="number" id="costMMK" min="0" step="1" placeholder="e.g., 33000" oninput="clearMmkError()">
+          <div id="mmkErrorMsg" class="field-error-text">MMK cost is required when selecting a part or service.</div>
+        </div>
+        <div class="field">
+          <label for="costUSD">Cost (USD) <span class="hint">(Optional)</span></label>
+          <input type="number" id="costUSD" min="0" step="0.01" placeholder="e.g., 33">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="remark">Remark</label>
+        <textarea id="remark" rows="2" placeholder="Optional remarks..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="warranty">Warranty if provided on parts</label>
+        <input type="text" id="warranty" placeholder="e.g., 3 Months">
+      </div>
+
+      <button type="submit" id="submitBtn" disabled>Submit</button>
+    </form>
+  </div>
+
+  <!-- Manual Asset Entry Modal -->
+  <div id="manualModal" class="modal-overlay">
+    <div class="room-modal-box">
+      <div class="history-header">
+        <h3>Manual Asset Lookup</h3>
+        <div class="history-subtitle">Enter the 3-digit printer number</div>
+      </div>
+      <div class="room-modal-body">
+        <form id="manualEntryForm">
+          <div class="field">
+            <label>Printer ID *</label>
+            <div class="prefix-input-group">
+              <span class="prefix-badge">MCTA_IT_PRT_</span>
+              <input
+                type="text"
+                id="manualDigitsInput"
+                inputmode="numeric"
+                maxlength="3"
+                placeholder="010"
+                autocomplete="off"
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3)"
+              >
+            </div>
+            <div id="manualErrorMsg" class="manual-error-text">Please enter exactly 3 digits (e.g., 010).</div>
+          </div>
+          <div class="room-btn-row">
+            <button type="button" class="btn-room-cancel" onclick="closeManualModal()">Close</button>
+            <button type="submit" class="btn-manual-ok">OK</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="successModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-icon">✓</div>
+      <h3 class="modal-title">Record Saved!</h3>
+      <p id="modalMessage" class="modal-msg"></p>
+      <button type="button" class="modal-close-btn" onclick="closeSuccessModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = 'YOUR_NEW_PRINTER_WEBHOOK_URL';
+    const ASSET_PREFIX = 'MCTA_IT_PRT_';
+
+    let html5QrCode;
+    let isProcessingScan = false;
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+      if (typeof window.Telegram.WebApp.onEvent === 'function') {
+        window.Telegram.WebApp.onEvent('scanQrPopupClosed', showFloatingMenu);
+      }
+    }
+
+    function showFloatingMenu() {
+      const wrap = document.getElementById('fabMenuWrap');
+      if (wrap) wrap.classList.add('is-visible');
+    }
+
+    function toggleFabMenu(event) {
+      event.stopPropagation();
+      const wrap = document.getElementById('fabMenuWrap');
+      if (wrap) wrap.classList.toggle('is-open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('fabMenuWrap');
+      if (wrap && !wrap.contains(e.target)) {
+        wrap.classList.remove('is-open');
+      }
+    });
+
+    function canUseTelegramNativeScanner() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (!tg || typeof tg.showScanQrPopup !== 'function') return false;
+      const platform = (tg.platform || '').toLowerCase();
+      return platform === 'android' || platform === 'ios';
+    }
+
+    function showStatus(msg, type) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = 'status ' + type;
+    }
+
+    function hideStatus() {
+      const box = document.getElementById('statusBox');
+      box.textContent = '';
+      box.className = 'status';
+    }
+
+    /* ================= MMK MANDATORY RULE ================= */
+    function isServiceOrPartSelected() {
+      const p1 = document.getElementById('replacedPart1').value;
+      const p2 = document.getElementById('replacedPart2').value;
+      const others = document.getElementById('others').value;
+      return Boolean(p1 || p2 || others);
+    }
+
+    function updateMmkRequirement() {
+      const needed = isServiceOrPartSelected();
+      const mmkInput = document.getElementById('costMMK');
+      const star = document.getElementById('mmkReqStar');
+
+      mmkInput.required = needed;
+      if (needed) {
+        star.classList.add('is-visible');
+      } else {
+        star.classList.remove('is-visible');
+        clearMmkError();
+      }
+    }
+
+    function clearMmkError() {
+      document.getElementById('costMMK').classList.remove('input-error');
+      document.getElementById('mmkErrorMsg').style.display = 'none';
+    }
+
+    /* ================= QR LOOKUP ================= */
+    async function lookupAsset(assetCode) {
+      if (isProcessingScan) return;
+      isProcessingScan = true;
+
+      const scannedAssetName = assetCode.trim();
+      try {
+        if (html5QrCode) await html5QrCode.stop();
+      } catch (e) {}
+
+      if (canUseTelegramNativeScanner()) {
+        document.getElementById('nativeScanBtn').textContent = '📷 Scan Another QR';
+      } else {
+        document.getElementById('reader').style.display = 'none';
+        document.getElementById('rescanBtn').style.display = 'block';
+      }
+
+      document.getElementById('assetName').value = scannedAssetName;
+      showStatus(`Matching "${scannedAssetName}" in Asset_ID sheet...`, 'info');
+
+      try {
+        const body = new URLSearchParams({ action: 'lookup', assetName: scannedAssetName });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const data = await res.json();
+
+        if (data.found) {
+          document.getElementById('assetName').value = data.assetName;
+          document.getElementById('brand').value = data.brand || '';
+          document.getElementById('model').value = data.model || '';
+          document.getElementById('serialNo').value = data.serialNo || '';
+          document.getElementById('roomNo').value = (data.roomNo && String(data.roomNo).trim() !== '') ? String(data.roomNo).trim() : '';
+          document.getElementById('campus').value = (data.campusName && String(data.campusName).trim() !== '') ? String(data.campusName).trim() : '';
+
+          document.getElementById('submitBtn').disabled = false;
+          document.getElementById('historyBtn').disabled = false;
+          document.getElementById('updateRoomBtn').disabled = false;
+          showStatus(`Name: ${data.assetName} (${data.brand} ${data.model})`, 'success');
+        } else {
+          document.getElementById('brand').value = '';
+          document.getElementById('model').value = '';
+          document.getElementById('serialNo').value = '';
+          document.getElementById('roomNo').value = '';
+          document.getElementById('campus').value = '';
+          document.getElementById('submitBtn').disabled = true;
+          document.getElementById('historyBtn').disabled = true;
+          document.getElementById('updateRoomBtn').disabled = true;
+          showStatus(`"${scannedAssetName}" was not found in Database.`, 'error');
+        }
+      } catch (err) {
+        showStatus('Connection error. Make sure your Make.com scenario is ON.', 'error');
+      } finally {
+        isProcessingScan = false;
+        showFloatingMenu();
+      }
+    }
+
+    function openTelegramQrScanner() {
+      if (isProcessingScan) return;
+      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      const tg = window.Telegram.WebApp;
+      tg.showScanQrPopup({ text: 'Point camera at printer QR' }, function (scannedText) {
+        if (scannedText && scannedText.trim() !== '') {
+          if (typeof tg.closeScanQrPopup === 'function') tg.closeScanQrPopup();
+          lookupAsset(scannedText.trim());
+          return true;
+        }
+        return false;
+      });
+    }
+
+    function openManualModal() {
+      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      const input = document.getElementById('manualDigitsInput');
+      input.value = '';
+      document.getElementById('manualErrorMsg').style.display = 'none';
+      document.getElementById('manualModal').style.display = 'flex';
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeManualModal() {
+      document.getElementById('manualModal').style.display = 'none';
+    }
+
+    document.getElementById('manualEntryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const digits = document.getElementById('manualDigitsInput').value.trim();
+      if (!/^\d{3}$/.test(digits)) {
+        document.getElementById('manualErrorMsg').style.display = 'block';
+        document.getElementById('manualDigitsInput').focus();
+        return;
+      }
+      document.getElementById('manualErrorMsg').style.display = 'none';
+      closeManualModal();
+      lookupAsset(`${ASSET_PREFIX}${digits}`);
+    });
+
+    function startScanner() {
+      isProcessingScan = false;
+      document.getElementById('submitBtn').disabled = true;
+      document.getElementById('historyBtn').disabled = true;
+      document.getElementById('updateRoomBtn').disabled = true;
+
+      if (canUseTelegramNativeScanner()) {
+        document.getElementById('reader').style.display = 'none';
+        document.getElementById('rescanBtn').style.display = 'none';
+        const nativeBtn = document.getElementById('nativeScanBtn');
+        nativeBtn.style.display = 'block';
+        nativeBtn.textContent = '📷 Scan Printer QR';
+        document.getElementById('topActionRow').style.gridTemplateColumns = '3fr 1fr';
+        setTimeout(() => {
+          if (!isProcessingScan) openTelegramQrScanner();
+          showFloatingMenu();
+        }, 300);
+        return;
+      }
+
+      document.getElementById('nativeScanBtn').style.display = 'none';
+      document.getElementById('topActionRow').style.gridTemplateColumns = '1fr';
+      document.getElementById('reader').style.display = 'block';
+      document.getElementById('rescanBtn').style.display = 'none';
+
+      html5QrCode = new Html5Qrcode('reader');
+      html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 240 } },
+        (decodedText) => lookupAsset(decodedText)
+      ).catch(err => showStatus('Camera permission required: ' + err, 'error'))
+       .finally(() => showFloatingMenu());
+    }
+
+    function resetAndScan() {
+      document.getElementById('serviceForm').reset();
+      updateMmkRequirement();
+      hideStatus();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submit';
+      document.getElementById('historyBtn').disabled = true;
+      document.getElementById('updateRoomBtn').disabled = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      startScanner();
+    }
+
+    function showSuccessModal(assetName, summary, loggedDate) {
+      document.getElementById('modalMessage').innerHTML =
+        `<strong>${assetName}</strong><br>${summary}<br>Logged Date: <strong>${loggedDate}</strong>`;
+      document.getElementById('successModal').style.display = 'flex';
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('successModal').style.display = 'none';
+      resetAndScan();
+    }
+
+    /* ================= SUBMIT ================= */
+    document.getElementById('serviceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const mmkVal = document.getElementById('costMMK').value.trim();
+      if (isServiceOrPartSelected() && mmkVal === '') {
+        document.getElementById('costMMK').classList.add('input-error');
+        document.getElementById('mmkErrorMsg').style.display = 'block';
+        document.getElementById('costMMK').focus();
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+
+      const assetNameVal = document.getElementById('assetName').value;
+      const p1 = document.getElementById('replacedPart1').value;
+      const p2 = document.getElementById('replacedPart2').value;
+      const others = document.getElementById('others').value;
+      const summary = [p1, p2, others].filter(Boolean).join(', ') || 'General Log';
+
+      const body = new URLSearchParams({
+        action: 'submit',
+        assetName: assetNameVal,
+        brand: document.getElementById('brand').value,
+        model: document.getElementById('model').value,
+        serialNo: document.getElementById('serialNo').value,
+        roomNo: document.getElementById('roomNo').value.trim(),
+        campus: document.getElementById('campus').value.trim(),
+        poNo: document.getElementById('poNo').value.trim(),
+        date: document.getElementById('date').value,
+        replacedPart1: p1,
+        replacedPart2: p2,
+        others: others,
+        costMMK: mmkVal,
+        costUSD: document.getElementById('costUSD').value.trim(),
+        remark: document.getElementById('remark').value.trim(),
+        warranty: document.getElementById('warranty').value.trim()
+      });
+
+      try {
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const result = await res.json();
+
+        if (result.success) {
+          btn.textContent = 'Submit';
+          showSuccessModal(assetNameVal, summary, result.loggedDate);
+        } else {
+          throw new Error('Submission failed');
+        }
+      } catch (err) {
+        showStatus('Error saving record. Please try again.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Submit';
+      }
+    });
+
+    window.onload = startScanner;
+  </script>
+</body>
+</html>
