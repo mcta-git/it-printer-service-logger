@@ -106,7 +106,7 @@
     .check-label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9rem; font-weight: 600; color: #0f172a; cursor: pointer; user-select: none; }
     .check-label input[type="checkbox"] { width: 17px; height: 17px; margin: 0; padding: 0; cursor: pointer; accent-color: #d97706; }
 
-    /* Service History Modal (Matches Screenshot UI) */
+    /* Service History Modal */
     .history-modal-box { background: #fff; width: 100%; max-width: 440px; max-height: 84vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
     .history-discarded-banner { display: none; margin: 10px 16px 0; padding: 10px 12px; background: #fee2e2; border: 1px solid #f87171; color: #991b1b; border-radius: 8px; font-size: 0.88rem; font-weight: 700; text-align: center; line-height: 1.4; }
     .history-discarded-reason { display: block; margin-top: 4px; font-size: 0.82rem; font-weight: 500; color: #7f1d1d; }
@@ -126,7 +126,8 @@
     .history-type { color: #374151; }
     .history-footer { padding: 12px 18px 18px; border-top: 1px solid #e5e7eb; background: #f8fafc; }
     .history-total-bar { display: flex; flex-direction: column; gap: 4px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.92rem; font-weight: 700; }
-    .history-total-line { display: flex; justify-content: space-between; align-items: center; }
+    .history-total-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .history-total-line span:last-child { white-space: nowrap; }
 
     /* Discard Checkbox + Small Button Row */
     .discard-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 4px 2px; }
@@ -869,7 +870,7 @@
         if (records.length === 0) {
           document.getElementById('historyList').innerHTML =
             '<div class="history-empty">No previous service records found for this printer.</div>';
-          document.getElementById('historyCountLabel').textContent = 'Total Servicing Cost (0 records)';
+          document.getElementById('historyCountLabel').textContent = 'Total Servicing Cost';
           document.getElementById('historyTotalCost').textContent = '0 MMK';
           document.getElementById('historyTotalParts').textContent = '0 parts';
           return;
@@ -914,8 +915,7 @@
         }).join('');
 
         document.getElementById('historyList').innerHTML = rowsHtml;
-        document.getElementById('historyCountLabel').textContent =
-          `Total Servicing Cost (${records.length} ${records.length === 1 ? 'record' : 'records'})`;
+        document.getElementById('historyCountLabel').textContent = 'Total Servicing Cost';
         const totalCostStr = totalUSD > 0
           ? `${totalMMK.toLocaleString('en-US')} MMK + $${totalUSD.toLocaleString('en-US')}`
           : `${totalMMK.toLocaleString('en-US')} MMK`;
