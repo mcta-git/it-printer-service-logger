@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Printer Service QR Scanner</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; color: #1f2937; }
-    .card { max-width: 480px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; color: #1f2937; -webkit-tap-highlight-color: transparent; }
+    .card { max-width: 480px; width: 100%; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
     h2 { margin-top: 0; font-size: 1.25rem; color: #0f172a; }
     #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 16px; display: none; }
     .field { margin-bottom: 12px; }
@@ -24,27 +25,36 @@
     button:disabled { background: #93c5fd; cursor: not-allowed; }
     .btn-secondary { background: #4b5563; margin-bottom: 12px; }
 
-    /* Spare Part from IT Checkbox Bar */
-    .spare-it-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; }
+    /* Spare Part from IT Checkbox Bar (50% checkbox size + disabled state) */
+    .spare-it-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; transition: opacity 0.2s ease, background 0.2s ease; }
+    .spare-it-bar.is-disabled { opacity: 0.55; background: #f1f5f9; border-color: #cbd5e1; }
     .spare-it-label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9rem; font-weight: 600; color: #0369a1; cursor: pointer; user-select: none; width: 100%; }
-    .spare-it-label input[type="checkbox"] { width: 18px; height: 18px; margin: 0; padding: 0; cursor: pointer; accent-color: #0284c7; flex-shrink: 0; }
+    .spare-it-bar.is-disabled .spare-it-label { color: #64748b; cursor: not-allowed; }
+    .spare-it-label input[type="checkbox"] { width: 9px; height: 9px; min-width: 9px; min-height: 9px; margin: 0; padding: 0; cursor: pointer; accent-color: #0284c7; flex-shrink: 0; }
+    .spare-it-label input[type="checkbox"]:disabled { cursor: not-allowed; }
 
     /* Card Header */
     .card-header { position: relative; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; min-height: 36px; }
     .card-header h2 { margin: 0; padding-right: 46px; }
 
-    /* Fixed Floating Dot Menu */
-    .fab-menu-wrap { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; align-items: center; justify-content: flex-end; z-index: 9000; opacity: 0; pointer-events: none; transform: scale(0.85); transition: opacity 0.25s ease, transform 0.25s ease; }
+    /* Dimmed Backdrop when Floating Menu is Open */
+    .fab-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); z-index: 8999; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+    .fab-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+    /* Fixed Floating Dot Menu (Top-to-Bottom Vertical Dropdown on Right Side) */
+    .fab-menu-wrap { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; flex-direction: column; align-items: flex-end; z-index: 9000; opacity: 0; pointer-events: none; transform: scale(0.9); transition: opacity 0.25s ease, transform 0.25s ease; }
     .fab-menu-wrap.is-visible { opacity: 1; pointer-events: auto; transform: scale(1); }
-    .fab-slide-items { display: flex; align-items: center; gap: 6px; margin-right: 8px; overflow-x: auto; max-width: 0; opacity: 0; transform: translateX(18px); pointer-events: none; transition: max-width 0.3s ease, opacity 0.25s ease, transform 0.3s ease; white-space: nowrap; }
-    .fab-menu-wrap.is-open .fab-slide-items { max-width: calc(100vw - 74px); opacity: 1; transform: translateX(0); pointer-events: auto; }
-    .fab-action-btn { width: auto; margin: 0; padding: 7px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: none; color: #fff; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); white-space: nowrap; flex-shrink: 0; }
+    .fab-dot-btn { width: 38px; height: 38px; margin: 0; padding: 0; border-radius: 50%; background: #6b7280; color: #fff; border: none; font-size: 1.25rem; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28); transition: background 0.2s ease, transform 0.2s ease; flex-shrink: 0; }
+    .fab-menu-wrap.is-open .fab-dot-btn { background: #dc2626; transform: rotate(90deg); }
+    .fab-slide-items { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-top: 10px; max-height: 0; overflow: hidden; opacity: 0; transform: translateY(-10px); pointer-events: none; transition: max-height 0.28s ease, opacity 0.22s ease, transform 0.25s ease; }
+    .fab-menu-wrap.is-open .fab-slide-items { max-height: 320px; opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .fab-action-btn { width: auto; min-width: 148px; margin: 0; padding: 10px 14px; border-radius: 999px; font-size: 0.86rem; font-weight: 600; border: none; color: #fff; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.22); white-space: nowrap; text-align: left; display: inline-flex; align-items: center; gap: 8px; transition: transform 0.15s ease, filter 0.15s ease; }
+    .fab-action-btn:active { transform: scale(0.97); }
+    .fab-action-btn:hover { filter: brightness(1.06); }
     .fab-action-btn.inventory { background: #16a34a; }
     .fab-action-btn.spare-parts { background: #0284c7; }
     .fab-action-btn.at-service { background: #d97706; }
     .fab-action-btn.damaged { background: #dc2626; }
-    .fab-dot-btn { width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; background: #6b7280; color: #fff; border: none; font-size: 1.2rem; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(107, 114, 128, 0.45); transition: background 0.2s ease, transform 0.2s ease; flex-shrink: 0; }
-    .fab-menu-wrap.is-open .fab-dot-btn { background: #dc2626; transform: rotate(90deg); }
 
     /* Top Row */
     .top-action-row { display: grid; grid-template-columns: 3fr 1fr; gap: 8px; margin-bottom: 14px; }
@@ -84,7 +94,7 @@
     .reg-status.error { background: #fee2e2; color: #991b1b; display: block; }
 
     /* Manual Entry & Update Room Modal */
-    .room-modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; overflow: hidden; text-align: left; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .room-modal-box { background: #fff; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; border-radius: 14px; text-align: left; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
     .history-header { padding: 14px 16px 10px; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
     .history-header h3 { margin: 0; font-size: 1.08rem; color: #0f172a; }
     .history-subtitle { margin: 3px 0 0; font-size: 0.82rem; color: #475569; font-weight: 600; }
@@ -152,18 +162,29 @@
     .btn-discard-confirm { background: #dc2626; margin-top: 0; }
     .btn-discard-confirm:disabled { background: #fca5a5; color: #7f1d1d; }
     .history-close-btn { background: #334155; margin-top: 0; border-radius: 10px; }
+
+    /* Small-screen adjustments */
+    @media (max-width: 380px) {
+      body { padding: 10px; }
+      .card { padding: 16px 14px; }
+      .grid-2 { gap: 8px; }
+      .fab-action-btn { min-width: 140px; padding: 9px 12px; font-size: 0.82rem; }
+    }
   </style>
 </head>
 <body>
-  <!-- Floating Dot Menu -->
+  <!-- Dimmed Backdrop for Floating Menu -->
+  <div id="fabBackdrop" class="fab-backdrop" onclick="closeFabMenu()"></div>
+
+  <!-- Floating Dot Menu (Vertical Top-to-Bottom Dropdown on Right) -->
   <div id="fabMenuWrap" class="fab-menu-wrap">
+    <button type="button" id="fabDotBtn" class="fab-dot-btn" aria-label="Open menu" aria-expanded="false" onclick="toggleFabMenu(event)">⋮</button>
     <div class="fab-slide-items">
-      <button type="button" class="fab-action-btn inventory" onclick="alert('Inventory view will be connected in the next step.')">📦 Inventory</button>
+      <button type="button" class="fab-action-btn inventory" onclick="closeFabMenu(); alert('Inventory view will be connected in the next step.')">📦 Inventory</button>
       <button type="button" class="fab-action-btn spare-parts" onclick="openSparePartsModal()">🔩 Spare Parts</button>
-      <button type="button" class="fab-action-btn at-service" onclick="alert('At Service view will be connected in the next step.')">🛠️ At Service</button>
-      <button type="button" class="fab-action-btn damaged" onclick="alert('Damaged List will be connected in the next step.')">⚠️ Damaged List</button>
+      <button type="button" class="fab-action-btn at-service" onclick="closeFabMenu(); alert('At Service view will be connected in the next step.')">🛠️ At Service</button>
+      <button type="button" class="fab-action-btn damaged" onclick="closeFabMenu(); alert('Damaged List will be connected in the next step.')">⚠️ Damaged List</button>
     </div>
-    <button type="button" id="fabDotBtn" class="fab-dot-btn" aria-label="Open menu" onclick="toggleFabMenu(event)">⋮</button>
   </div>
 
   <div class="card">
@@ -240,10 +261,10 @@
         </div>
       </div>
 
-      <!-- Spare Part from IT Checkbox -->
-      <div class="spare-it-bar">
+      <!-- Spare Part from IT Checkbox (disabled until Asset ID is scanned/entered) -->
+      <div id="spareFromItBar" class="spare-it-bar is-disabled">
         <label class="spare-it-label">
-          <input type="checkbox" id="spareFromItCheckbox" onchange="onSpareFromItToggle()">
+          <input type="checkbox" id="spareFromItCheckbox" disabled onchange="onSpareFromItToggle()">
           <span>Spare Part from IT</span>
         </label>
       </div>
@@ -645,22 +666,61 @@
       return `${d}-${monthName}-${y.slice(-2)}`;
     }
 
+    function setSpareFromItEnabled(enabled) {
+      const cb = document.getElementById('spareFromItCheckbox');
+      const bar = document.getElementById('spareFromItBar');
+      cb.disabled = !enabled;
+      if (enabled) {
+        bar.classList.remove('is-disabled');
+      } else {
+        bar.classList.add('is-disabled');
+        if (cb.checked) {
+          cb.checked = false;
+          document.getElementById('poNo').disabled = false;
+          document.getElementById('costMMK').disabled = false;
+          document.getElementById('costUSD').disabled = false;
+          availableSpareRows = [];
+          populateDefaultPartDropdowns();
+          updateMmkRequirement();
+        }
+      }
+    }
+
     function showFloatingMenu() {
       const wrap = document.getElementById('fabMenuWrap');
       if (wrap) wrap.classList.add('is-visible');
     }
 
+    function closeFabMenu() {
+      const wrap = document.getElementById('fabMenuWrap');
+      const backdrop = document.getElementById('fabBackdrop');
+      const btn = document.getElementById('fabDotBtn');
+      if (wrap) wrap.classList.remove('is-open');
+      if (backdrop) backdrop.classList.remove('is-open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
     function toggleFabMenu(event) {
       event.stopPropagation();
       const wrap = document.getElementById('fabMenuWrap');
-      if (wrap) wrap.classList.toggle('is-open');
+      const backdrop = document.getElementById('fabBackdrop');
+      const btn = document.getElementById('fabDotBtn');
+      if (!wrap) return;
+      const willOpen = !wrap.classList.contains('is-open');
+      wrap.classList.toggle('is-open', willOpen);
+      if (backdrop) backdrop.classList.toggle('is-open', willOpen);
+      if (btn) btn.setAttribute('aria-expanded', String(willOpen));
     }
 
     document.addEventListener('click', (e) => {
       const wrap = document.getElementById('fabMenuWrap');
       if (wrap && !wrap.contains(e.target)) {
-        wrap.classList.remove('is-open');
+        closeFabMenu();
       }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeFabMenu();
     });
 
     function canUseTelegramNativeScanner() {
@@ -757,7 +817,12 @@
     }
 
     async function onSpareFromItToggle() {
-      const fromIT = document.getElementById('spareFromItCheckbox').checked;
+      const cb = document.getElementById('spareFromItCheckbox');
+      if (cb.disabled) {
+        cb.checked = false;
+        return;
+      }
+      const fromIT = cb.checked;
       const poInput = document.getElementById('poNo');
       const mmkInput = document.getElementById('costMMK');
       const usdInput = document.getElementById('costUSD');
@@ -765,7 +830,6 @@
       const p2 = document.getElementById('replacedPart2');
 
       if (fromIT) {
-        // Disable & clear PO, Cost (MMK), Cost (USD)
         poInput.value = '';
         poInput.disabled = true;
         mmkInput.value = '';
@@ -807,7 +871,6 @@
           p2.disabled = true;
         }
       } else {
-        // Re-enable PO, Cost (MMK), Cost (USD) & restore default dropdowns
         poInput.disabled = false;
         mmkInput.disabled = false;
         usdInput.disabled = false;
@@ -823,7 +886,7 @@
     }
 
     async function openSparePartsModal() {
-      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      closeFabMenu();
       const listEl = document.getElementById('sparePartsList');
       const totalEl = document.getElementById('sparePartsTotalCount');
 
@@ -1088,6 +1151,7 @@
           document.getElementById('submitBtn').disabled = false;
           document.getElementById('historyBtn').disabled = false;
           document.getElementById('updateRoomBtn').disabled = false;
+          setSpareFromItEnabled(true);
           showStatus(`Name: ${data.assetName} (${data.brand} ${data.model})`, 'success');
 
           if (currentAssetCondition.toLowerCase().includes('discarded')) {
@@ -1109,9 +1173,11 @@
           document.getElementById('submitBtn').disabled = true;
           document.getElementById('historyBtn').disabled = true;
           document.getElementById('updateRoomBtn').disabled = true;
+          setSpareFromItEnabled(false);
           showStatus(`"${scannedAssetName}" was not found in Database.`, 'error');
         }
       } catch (err) {
+        setSpareFromItEnabled(false);
         showStatus('Connection error. Make sure your Make.com scenario is ON.', 'error');
       } finally {
         isProcessingScan = false;
@@ -1121,7 +1187,7 @@
 
     function openTelegramQrScanner() {
       if (isProcessingScan) return;
-      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      closeFabMenu();
       const tg = window.Telegram.WebApp;
       tg.showScanQrPopup({ text: 'Point camera at printer QR' }, function (scannedText) {
         if (scannedText && scannedText.trim() !== '') {
@@ -1134,7 +1200,7 @@
     }
 
     function openManualModal() {
-      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      closeFabMenu();
       const input = document.getElementById('manualDigitsInput');
       input.value = '';
       document.getElementById('manualErrorMsg').style.display = 'none';
@@ -1283,7 +1349,7 @@
       const modelVal = document.getElementById('model').value.trim();
       if (!assetNameVal) return;
 
-      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      closeFabMenu();
 
       const isDiscarded = currentAssetCondition.toLowerCase().includes('discarded');
       const discardedBanner = document.getElementById('historyDiscardedBanner');
@@ -1419,7 +1485,7 @@
       if (!assetNameVal) return;
 
       clearRoomTimers();
-      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      closeFabMenu();
       document.getElementById('roomModalSubtitle').textContent = `${assetNameVal} (${brandVal} ${modelVal})`;
       document.getElementById('currentRoomDisplay').textContent = currentAssetRoom;
       document.getElementById('currentCampusDisplay').textContent = currentAssetCampus;
@@ -1525,9 +1591,11 @@
 
     function startScanner() {
       isProcessingScan = false;
+      closeFabMenu();
       document.getElementById('submitBtn').disabled = true;
       document.getElementById('historyBtn').disabled = true;
       document.getElementById('updateRoomBtn').disabled = true;
+      setSpareFromItEnabled(false);
 
       if (canUseTelegramNativeScanner()) {
         document.getElementById('reader').style.display = 'none';
@@ -1559,7 +1627,7 @@
 
     function resetAndScan() {
       document.getElementById('serviceForm').reset();
-      document.getElementById('spareFromItCheckbox').checked = false;
+      setSpareFromItEnabled(false);
       document.getElementById('poNo').disabled = false;
       document.getElementById('costMMK').disabled = false;
       document.getElementById('costUSD').disabled = false;
