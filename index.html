@@ -24,6 +24,11 @@
     button:disabled { background: #93c5fd; cursor: not-allowed; }
     .btn-secondary { background: #4b5563; margin-bottom: 12px; }
 
+    /* Spare Part from IT Checkbox Bar */
+    .spare-it-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; }
+    .spare-it-label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9rem; font-weight: 600; color: #0369a1; cursor: pointer; user-select: none; width: 100%; }
+    .spare-it-label input[type="checkbox"] { width: 18px; height: 18px; margin: 0; padding: 0; cursor: pointer; accent-color: #0284c7; flex-shrink: 0; }
+
     /* Card Header */
     .card-header { position: relative; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; min-height: 36px; }
     .card-header h2 { margin: 0; padding-right: 46px; }
@@ -226,36 +231,28 @@
 
       <div class="grid-2">
         <div class="field">
-          <label>PO No / PR</label>
+          <label for="poNo">PO No / PR</label>
           <input type="text" id="poNo" placeholder="e.g., IT2601_006">
         </div>
         <div class="field">
-          <label>Date <span class="hint">(MM Time)</span></label>
+          <label for="date">Date <span class="hint">(MM Time)</span></label>
           <input type="date" id="date">
         </div>
+      </div>
+
+      <!-- Spare Part from IT Checkbox -->
+      <div class="spare-it-bar">
+        <label class="spare-it-label">
+          <input type="checkbox" id="spareFromItCheckbox" onchange="onSpareFromItToggle()">
+          <span>Spare Part from IT</span>
+        </label>
       </div>
 
       <!-- Replaced Part-1 & Replaced Part-2 -->
       <div class="field">
         <label for="replacedPart1">Replaced Part-1</label>
-        <select id="replacedPart1" onchange="updateMmkRequirement()">
+        <select id="replacedPart1" onchange="onReplacedPart1Change()">
           <option value="">-- None --</option>
-          <option value="New Drum">New Drum</option>
-          <option value="New Color/BK Print Head">New Color/BK Print Head</option>
-          <option value="New Blade">New Blade</option>
-          <option value="New Film">New Film</option>
-          <option value="New Color Printer Head">New Color Printer Head</option>
-          <option value="New Scanning Card">New Scanning Card</option>
-          <option value="New B/K Printer Head">New B/K Printer Head</option>
-          <option value="New Pressure Roller">New Pressure Roller</option>
-          <option value="New Power Supply">New Power Supply</option>
-          <option value="New Heater Roller">New Heater Roller</option>
-          <option value="New Ink Absorber">New Ink Absorber</option>
-          <option value="New Relay">New Relay</option>
-          <option value="New Print Head">New Print Head</option>
-          <option value="New Ink box">New Ink box</option>
-          <option value="New Pickup Roller">New Pickup Roller</option>
-          <option value="New Printer's Main Card">New Printer's Main Card</option>
         </select>
       </div>
 
@@ -263,26 +260,10 @@
         <label for="replacedPart2">Replaced Part-2</label>
         <select id="replacedPart2" onchange="updateMmkRequirement()">
           <option value="">-- None --</option>
-          <option value="New Drum">New Drum</option>
-          <option value="New Color/BK Print Head">New Color/BK Print Head</option>
-          <option value="New Blade">New Blade</option>
-          <option value="New Film">New Film</option>
-          <option value="New Color Printer Head">New Color Printer Head</option>
-          <option value="New Scanning Card">New Scanning Card</option>
-          <option value="New B/K Printer Head">New B/K Printer Head</option>
-          <option value="New Pressure Roller">New Pressure Roller</option>
-          <option value="New Power Supply">New Power Supply</option>
-          <option value="New Heater Roller">New Heater Roller</option>
-          <option value="New Ink Absorber">New Ink Absorber</option>
-          <option value="New Relay">New Relay</option>
-          <option value="New Print Head">New Print Head</option>
-          <option value="New Ink box">New Ink box</option>
-          <option value="New Pickup Roller">New Pickup Roller</option>
-          <option value="New Printer's Main Card">New Printer's Main Card</option>
         </select>
       </div>
 
-      <!-- Others Dropdown -->
+      <!-- Others Dropdown (Always Active) -->
       <div class="field">
         <label for="others">Others</label>
         <select id="others" onchange="updateMmkRequirement()">
@@ -293,7 +274,7 @@
         </select>
       </div>
 
-      <!-- Costs: MMK (Mandatory when Part-1, Part-2, or Others is selected) + USD (Optional) -->
+      <!-- Costs: MMK (Mandatory when Part-1, Part-2, or Others is selected and NOT from IT spare) + USD (Optional) -->
       <div class="grid-2">
         <div class="field">
           <label for="costMMK">Cost (MMK) <span id="mmkReqStar" class="req-star">*</span></label>
@@ -597,6 +578,25 @@
     const WEBHOOK_URL = 'https://hook.us2.make.com/7t40ee6t6iykglecdjxliam3pvge9mq6';
     const ASSET_PREFIX = 'MCTA-IT PRT_';
 
+    const DEFAULT_PARTS = [
+      'New Drum',
+      'New Color/BK Print Head',
+      'New Blade',
+      'New Film',
+      'New Color Printer Head',
+      'New Scanning Card',
+      'New B/K Printer Head',
+      'New Pressure Roller',
+      'New Power Supply',
+      'New Heater Roller',
+      'New Ink Absorber',
+      'New Relay',
+      'New Print Head',
+      'New Ink box',
+      'New Pickup Roller',
+      "New Printer's Main Card"
+    ];
+
     let html5QrCode;
     let isProcessingScan = false;
     let currentAssetRoom = '-';
@@ -608,6 +608,7 @@
     let roomAutoCloseTimer = null;
     let roomCountdownInterval = null;
     let assetBrandModelMap = {};
+    let availableSpareRows = []; // [{ item, brand, model, rowNumber }]
 
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.ready();
@@ -681,7 +682,142 @@
       box.className = 'status';
     }
 
-    /* ================= SPARE PARTS ================= */
+    /* ================= DEFAULT & SPARE PART FROM IT DROPDOWNS ================= */
+    function populateDefaultPartDropdowns() {
+      const opts = '<option value="">-- None --</option>' +
+        DEFAULT_PARTS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      const p1 = document.getElementById('replacedPart1');
+      const p2 = document.getElementById('replacedPart2');
+      p1.innerHTML = opts;
+      p2.innerHTML = opts;
+      p1.disabled = false;
+      p2.disabled = false;
+    }
+
+    function countAvailableItems(excludeItemName) {
+      const counts = new Map();
+      let excludedOne = false;
+      availableSpareRows.forEach((r) => {
+        if (!excludedOne && excludeItemName && r.item === excludeItemName) {
+          excludedOne = true;
+          return;
+        }
+        counts.set(r.item, (counts.get(r.item) || 0) + 1);
+      });
+      return counts;
+    }
+
+    function renderSpareDropdown1() {
+      const p1 = document.getElementById('replacedPart1');
+      const p2 = document.getElementById('replacedPart2');
+      const counts = countAvailableItems(null);
+
+      if (counts.size === 0) {
+        p1.innerHTML = '<option value="">-- No spare parts available --</option>';
+        p1.disabled = true;
+        p2.innerHTML = '<option value="">-- None --</option>';
+        p2.disabled = true;
+        return;
+      }
+
+      p1.disabled = false;
+      p1.innerHTML = '<option value="">-- None --</option>' +
+        Array.from(counts.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([item, cnt]) => `<option value="${escapeHtml(item)}">${escapeHtml(item)} (${cnt} avail.)</option>`)
+          .join('');
+    }
+
+    function renderSpareDropdown2(selectedPart1) {
+      const p2 = document.getElementById('replacedPart2');
+      const counts = countAvailableItems(selectedPart1 || null);
+
+      if (counts.size === 0) {
+        p2.innerHTML = '<option value="">-- No more spare parts --</option>';
+        p2.value = '';
+        p2.disabled = true;
+        return;
+      }
+
+      p2.disabled = false;
+      p2.innerHTML = '<option value="">-- None --</option>' +
+        Array.from(counts.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([item, cnt]) => `<option value="${escapeHtml(item)}">${escapeHtml(item)} (${cnt} avail.)</option>`)
+          .join('');
+    }
+
+    function onReplacedPart1Change() {
+      const fromIT = document.getElementById('spareFromItCheckbox').checked;
+      if (fromIT) {
+        const selectedPart1 = document.getElementById('replacedPart1').value;
+        renderSpareDropdown2(selectedPart1);
+      }
+      updateMmkRequirement();
+    }
+
+    async function onSpareFromItToggle() {
+      const fromIT = document.getElementById('spareFromItCheckbox').checked;
+      const poInput = document.getElementById('poNo');
+      const mmkInput = document.getElementById('costMMK');
+      const usdInput = document.getElementById('costUSD');
+      const p1 = document.getElementById('replacedPart1');
+      const p2 = document.getElementById('replacedPart2');
+
+      if (fromIT) {
+        // Disable & clear PO, Cost (MMK), Cost (USD)
+        poInput.value = '';
+        poInput.disabled = true;
+        mmkInput.value = '';
+        mmkInput.disabled = true;
+        usdInput.value = '';
+        usdInput.disabled = true;
+        clearMmkError();
+        updateMmkRequirement();
+
+        p1.innerHTML = '<option value="">Loading spare parts...</option>';
+        p1.disabled = true;
+        p2.innerHTML = '<option value="">-- None --</option>';
+        p2.disabled = true;
+
+        try {
+          const body = new URLSearchParams({ action: 'spareParts' });
+          const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+          const rawText = await res.text();
+          const data = rawText === 'Accepted' ? { spareParts: [] } : JSON.parse(rawText);
+          const rows = Array.isArray(data.spareParts) ? data.spareParts : (Array.isArray(data) ? data : []);
+
+          availableSpareRows = [];
+          rows.forEach((row) => {
+            const desc = String(row.description ?? row['Description (J)'] ?? row['9'] ?? '').trim().toLowerCase();
+            if (desc !== 'spare unit' && desc !== 'spare part') return;
+            const item = String(row.item ?? row['Item (G)'] ?? row['6'] ?? '').trim();
+            if (!item) return;
+            const brand = String(row.brand ?? row.printer ?? row['Printer (B)'] ?? row['1'] ?? '').trim();
+            const model = String(row.model ?? row['Model (C)'] ?? row['2'] ?? '').trim();
+            const rowNumber = row.rowNumber ?? row.__ROW_NUMBER__ ?? row.row ?? '';
+            availableSpareRows.push({ item, brand, model, rowNumber });
+          });
+
+          renderSpareDropdown1();
+          renderSpareDropdown2('');
+        } catch (err) {
+          p1.innerHTML = '<option value="">Error loading spare parts</option>';
+          p1.disabled = true;
+          p2.disabled = true;
+        }
+      } else {
+        // Re-enable PO, Cost (MMK), Cost (USD) & restore default dropdowns
+        poInput.disabled = false;
+        mmkInput.disabled = false;
+        usdInput.disabled = false;
+        availableSpareRows = [];
+        populateDefaultPartDropdowns();
+        updateMmkRequirement();
+      }
+    }
+
+    /* ================= SPARE PARTS MODAL ================= */
     function closeSparePartsModal() {
       document.getElementById('sparePartsModal').style.display = 'none';
     }
@@ -886,7 +1022,8 @@
     }
 
     function updateMmkRequirement() {
-      const needed = isServiceOrPartSelected();
+      const fromIT = document.getElementById('spareFromItCheckbox').checked;
+      const needed = !fromIT && isServiceOrPartSelected();
       const mmkInput = document.getElementById('costMMK');
       const star = document.getElementById('mmkReqStar');
 
@@ -1422,6 +1559,13 @@
 
     function resetAndScan() {
       document.getElementById('serviceForm').reset();
+      document.getElementById('spareFromItCheckbox').checked = false;
+      document.getElementById('poNo').disabled = false;
+      document.getElementById('costMMK').disabled = false;
+      document.getElementById('costUSD').disabled = false;
+      availableSpareRows = [];
+      populateDefaultPartDropdowns();
+
       currentAssetRoom = '-';
       currentAssetCampus = '-';
       currentAssetPurchasedDate = '';
@@ -1454,8 +1598,9 @@
     document.getElementById('serviceForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
+      const fromIT = document.getElementById('spareFromItCheckbox').checked;
       const mmkVal = document.getElementById('costMMK').value.trim();
-      if (isServiceOrPartSelected() && mmkVal === '') {
+      if (!fromIT && isServiceOrPartSelected() && mmkVal === '') {
         document.getElementById('costMMK').classList.add('input-error');
         document.getElementById('mmkErrorMsg').style.display = 'block';
         document.getElementById('costMMK').focus();
@@ -1470,23 +1615,50 @@
       const p1 = document.getElementById('replacedPart1').value;
       const p2 = document.getElementById('replacedPart2').value;
       const others = document.getElementById('others').value;
+      const rawDate = document.getElementById('date').value;
+      const formattedReplacedDate = rawDate ? formatDateDDMMMYY(rawDate) : '';
       const summary = [p1, p2, others].filter(Boolean).join(', ') || 'General Log';
+
+      // Match selected spare part items to specific row numbers if available
+      let spareRow1 = '';
+      let spareRow2 = '';
+      if (fromIT) {
+        const pool = [...availableSpareRows];
+        if (p1) {
+          const idx1 = pool.findIndex(r => r.item === p1);
+          if (idx1 !== -1) {
+            spareRow1 = String(pool[idx1].rowNumber || '');
+            pool.splice(idx1, 1);
+          }
+        }
+        if (p2) {
+          const idx2 = pool.findIndex(r => r.item === p2);
+          if (idx2 !== -1) {
+            spareRow2 = String(pool[idx2].rowNumber || '');
+            pool.splice(idx2, 1);
+          }
+        }
+      }
 
       const body = new URLSearchParams({
         action: 'submit',
+        fromITSpare: fromIT ? 'true' : 'false',
         assetName: assetNameVal,
         brand: document.getElementById('brand').value,
         model: document.getElementById('model').value,
         serialNo: document.getElementById('serialNo').value,
         roomNo: document.getElementById('roomNo').value.trim(),
         campus: document.getElementById('campus').value.trim(),
-        poNo: document.getElementById('poNo').value.trim(),
-        date: document.getElementById('date').value,
+        poNo: fromIT ? '' : document.getElementById('poNo').value.trim(),
+        date: rawDate,
+        replacedDate: formattedReplacedDate,
         replacedPart1: p1,
         replacedPart2: p2,
+        spareRow1: spareRow1,
+        spareRow2: spareRow2,
         others: others,
-        costMMK: mmkVal,
-        costUSD: document.getElementById('costUSD').value.trim(),
+        costMMK: fromIT ? '' : mmkVal,
+        costUSD: fromIT ? '' : document.getElementById('costUSD').value.trim(),
         remark: document.getElementById('remark').value.trim(),
         warranty: document.getElementById('warranty').value.trim()
       });
@@ -1497,7 +1669,7 @@
 
         if (result.success) {
           btn.textContent = 'Submit';
-          showSuccessModal(assetNameVal, summary, result.loggedDate);
+          showSuccessModal(assetNameVal, summary, result.loggedDate || formattedReplacedDate);
         } else {
           throw new Error('Submission failed');
         }
@@ -1508,7 +1680,10 @@
       }
     });
 
-    window.onload = startScanner;
+    window.onload = () => {
+      populateDefaultPartDropdowns();
+      startScanner();
+    };
   </script>
 </body>
 </html>
