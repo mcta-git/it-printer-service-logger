@@ -629,7 +629,7 @@
     let roomAutoCloseTimer = null;
     let roomCountdownInterval = null;
     let assetBrandModelMap = {};
-    let availableSpareRows = []; // [{ item, brand, model, rowNumber }]
+    let availableSpareRows = []; // [{ item, brand, model, rowNumber, poNo }]
 
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.ready();
@@ -860,7 +860,8 @@
             const brand = String(row.brand ?? row.printer ?? row['Printer (B)'] ?? row['1'] ?? '').trim();
             const model = String(row.model ?? row['Model (C)'] ?? row['2'] ?? '').trim();
             const rowNumber = row.rowNumber ?? row.__ROW_NUMBER__ ?? row.row ?? '';
-            availableSpareRows.push({ item, brand, model, rowNumber });
+            const poNo = String(row.poNo ?? row['PO No (E)'] ?? row['PO No'] ?? row['4'] ?? '').trim();
+            availableSpareRows.push({ item, brand, model, rowNumber, poNo });
           });
 
           renderSpareDropdown1();
@@ -1687,15 +1688,20 @@
       const formattedReplacedDate = rawDate ? formatDateDDMMMYY(rawDate) : '';
       const summary = [p1, p2, others].filter(Boolean).join(', ') || 'General Log';
 
-      // Match selected spare part items to specific row numbers if available
+      // Match selected spare part items to specific row numbers & combine PO numbers (Column E)
       let spareRow1 = '';
       let spareRow2 = '';
+      let combinedPoNo = fromIT ? '' : document.getElementById('poNo').value.trim();
+
       if (fromIT) {
         const pool = [...availableSpareRows];
+        const usedPos = [];
+
         if (p1) {
           const idx1 = pool.findIndex(r => r.item === p1);
           if (idx1 !== -1) {
             spareRow1 = String(pool[idx1].rowNumber || '');
+            if (pool[idx1].poNo) usedPos.push(pool[idx1].poNo);
             pool.splice(idx1, 1);
           }
         }
@@ -1703,9 +1709,14 @@
           const idx2 = pool.findIndex(r => r.item === p2);
           if (idx2 !== -1) {
             spareRow2 = String(pool[idx2].rowNumber || '');
+            if (pool[idx2].poNo && !usedPos.includes(pool[idx2].poNo)) {
+              usedPos.push(pool[idx2].poNo);
+            }
             pool.splice(idx2, 1);
           }
         }
+
+        combinedPoNo = usedPos.join(', ');
       }
 
       const body = new URLSearchParams({
@@ -1717,7 +1728,7 @@
         serialNo: document.getElementById('serialNo').value,
         roomNo: document.getElementById('roomNo').value.trim(),
         campus: document.getElementById('campus').value.trim(),
-        poNo: fromIT ? '' : document.getElementById('poNo').value.trim(),
+        poNo: combinedPoNo,
         date: rawDate,
         replacedDate: formattedReplacedDate,
         replacedPart1: p1,
