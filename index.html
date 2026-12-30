@@ -31,10 +31,11 @@
     /* Fixed Floating Dot Menu */
     .fab-menu-wrap { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); display: flex; align-items: center; justify-content: flex-end; z-index: 9000; opacity: 0; pointer-events: none; transform: scale(0.85); transition: opacity 0.25s ease, transform 0.25s ease; }
     .fab-menu-wrap.is-visible { opacity: 1; pointer-events: auto; transform: scale(1); }
-    .fab-slide-items { display: flex; align-items: center; gap: 6px; margin-right: 8px; overflow: hidden; max-width: 0; opacity: 0; transform: translateX(18px); pointer-events: none; transition: max-width 0.3s ease, opacity 0.25s ease, transform 0.3s ease; white-space: nowrap; }
-    .fab-menu-wrap.is-open .fab-slide-items { max-width: 340px; opacity: 1; transform: translateX(0); pointer-events: auto; }
-    .fab-action-btn { width: auto; margin: 0; padding: 7px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: none; color: #fff; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); white-space: nowrap; }
+    .fab-slide-items { display: flex; align-items: center; gap: 6px; margin-right: 8px; overflow-x: auto; max-width: 0; opacity: 0; transform: translateX(18px); pointer-events: none; transition: max-width 0.3s ease, opacity 0.25s ease, transform 0.3s ease; white-space: nowrap; }
+    .fab-menu-wrap.is-open .fab-slide-items { max-width: calc(100vw - 74px); opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .fab-action-btn { width: auto; margin: 0; padding: 7px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: none; color: #fff; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); white-space: nowrap; flex-shrink: 0; }
     .fab-action-btn.inventory { background: #16a34a; }
+    .fab-action-btn.spare-parts { background: #0284c7; }
     .fab-action-btn.at-service { background: #d97706; }
     .fab-action-btn.damaged { background: #dc2626; }
     .fab-dot-btn { width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; background: #6b7280; color: #fff; border: none; font-size: 1.2rem; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(107, 114, 128, 0.45); transition: background 0.2s ease, transform 0.2s ease; flex-shrink: 0; }
@@ -106,7 +107,7 @@
     .check-label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.9rem; font-weight: 600; color: #0f172a; cursor: pointer; user-select: none; }
     .check-label input[type="checkbox"] { width: 17px; height: 17px; margin: 0; padding: 0; cursor: pointer; accent-color: #d97706; }
 
-    /* Service History Modal */
+    /* Service History & Spare Parts Modal */
     .history-modal-box { background: #fff; width: 100%; max-width: 440px; max-height: 84vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
     .history-discarded-banner { display: none; margin: 10px 16px 0; padding: 10px 12px; background: #fee2e2; border: 1px solid #f87171; color: #991b1b; border-radius: 8px; font-size: 0.88rem; font-weight: 700; text-align: center; line-height: 1.4; }
     .history-discarded-reason { display: block; margin-top: 4px; font-size: 0.82rem; font-weight: 500; color: #7f1d1d; }
@@ -129,6 +130,9 @@
     .history-total-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .history-total-line span:last-child { white-space: nowrap; }
 
+    /* Spare Parts Row Badge */
+    .spare-count-badge { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; white-space: nowrap; }
+
     /* Discard Checkbox + Small Button Row */
     .discard-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 4px 2px; }
     .discard-row.is-disabled { opacity: 0.5; pointer-events: none; }
@@ -146,6 +150,7 @@
   <div id="fabMenuWrap" class="fab-menu-wrap">
     <div class="fab-slide-items">
       <button type="button" class="fab-action-btn inventory" onclick="alert('Inventory view will be connected in the next step.')">📦 Inventory</button>
+      <button type="button" class="fab-action-btn spare-parts" onclick="openSparePartsModal()">🔩 Spare Parts</button>
       <button type="button" class="fab-action-btn at-service" onclick="alert('At Service view will be connected in the next step.')">🛠️ At Service</button>
       <button type="button" class="fab-action-btn damaged" onclick="alert('Damaged List will be connected in the next step.')">⚠️ Damaged List</button>
     </div>
@@ -309,6 +314,26 @@
 
       <button type="submit" id="submitBtn" disabled>Submit</button>
     </form>
+  </div>
+
+  <!-- Spare Parts Modal -->
+  <div id="sparePartsModal" class="modal-overlay">
+    <div class="history-modal-box">
+      <div class="history-header">
+        <h3>Spare Parts Inventory</h3>
+        <div class="history-subtitle">Item, Brand, Model &amp; Total Units</div>
+      </div>
+      <div id="sparePartsList" class="history-body"></div>
+      <div class="history-footer">
+        <div class="history-total-bar">
+          <div class="history-total-line">
+            <span>Total Spare Units</span>
+            <span id="sparePartsTotalCount">0 units</span>
+          </div>
+        </div>
+        <button type="button" class="history-close-btn" onclick="closeSparePartsModal()">Close</button>
+      </div>
+    </div>
   </div>
 
   <!-- Manual Asset Entry Modal -->
@@ -548,6 +573,78 @@
       const box = document.getElementById('statusBox');
       box.textContent = '';
       box.className = 'status';
+    }
+
+    /* ================= SPARE PARTS ================= */
+    function closeSparePartsModal() {
+      document.getElementById('sparePartsModal').style.display = 'none';
+    }
+
+    async function openSparePartsModal() {
+      document.getElementById('fabMenuWrap').classList.remove('is-open');
+      const listEl = document.getElementById('sparePartsList');
+      const totalEl = document.getElementById('sparePartsTotalCount');
+
+      listEl.innerHTML = '<div class="history-empty">Loading spare parts...</div>';
+      totalEl.textContent = '...';
+      document.getElementById('sparePartsModal').style.display = 'flex';
+
+      try {
+        const body = new URLSearchParams({ action: 'spareParts' });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const data = rawText === 'Accepted' ? { spareParts: [] } : JSON.parse(rawText);
+        const rows = Array.isArray(data.spareParts) ? data.spareParts : (Array.isArray(data) ? data : []);
+
+        const counts = new Map();
+        let totalUnits = 0;
+
+        rows.forEach((row) => {
+          const desc = String(row.description ?? row['Description (J)'] ?? row['9'] ?? '').trim().toLowerCase();
+          if (desc !== 'spare unit' && desc !== 'spare part') return;
+
+          const item = String(row.item ?? row['Item (G)'] ?? row['6'] ?? '').trim();
+          const brand = String(row.brand ?? row.printer ?? row['Printer (B)'] ?? row['1'] ?? '').trim();
+          const model = String(row.model ?? row['Model (C)'] ?? row['2'] ?? '').trim();
+
+          if (!item && !brand && !model) return;
+
+          const key = `${item.toLowerCase()}||${brand.toLowerCase()}||${model.toLowerCase()}`;
+          if (counts.has(key)) {
+            counts.get(key).count += 1;
+          } else {
+            counts.set(key, {
+              item: item || 'Unknown Item',
+              brand: brand || '-',
+              model: model || '-',
+              count: 1
+            });
+          }
+          totalUnits += 1;
+        });
+
+        const grouped = Array.from(counts.values());
+
+        if (grouped.length === 0) {
+          listEl.innerHTML = '<div class="history-empty">No spare parts found in Spare_Parts sheet.</div>';
+          totalEl.textContent = '0 units';
+          return;
+        }
+
+        listEl.innerHTML = grouped.map((entry, idx) => `
+          <div class="history-row">
+            <div class="history-row-top" style="align-items:center;">
+              <span class="history-date">${idx + 1}. ${escapeHtml(entry.item)}, ${escapeHtml(entry.brand)}, ${escapeHtml(entry.model)}</span>
+              <span class="spare-count-badge">${entry.count}</span>
+            </div>
+          </div>
+        `).join('');
+
+        totalEl.textContent = `${totalUnits} ${totalUnits === 1 ? 'unit' : 'units'}`;
+      } catch (err) {
+        listEl.innerHTML = '<div class="history-empty" style="color:#991b1b;">Error loading spare parts. Please check Make.com scenario.</div>';
+        totalEl.textContent = '-';
+      }
     }
 
     /* ================= MMK MANDATORY RULE ================= */
