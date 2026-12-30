@@ -130,8 +130,12 @@
     .history-total-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .history-total-line span:last-child { white-space: nowrap; }
 
-    /* Spare Parts Row Badge */
+    /* Spare Parts Row Badge & Total + New Button Row (3:1 split) */
     .spare-count-badge { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; white-space: nowrap; }
+    .spare-total-row { display: flex; align-items: stretch; gap: 8px; margin-bottom: 12px; }
+    .spare-total-row .history-total-bar { flex: 3; margin-bottom: 0; justify-content: center; }
+    .btn-spare-new { flex: 1; margin-top: 0; padding: 10px 6px; background: #0284c7; color: #fff; border-radius: 10px; font-size: 0.9rem; font-weight: 700; white-space: nowrap; }
+    .btn-spare-ok { background: #0284c7; margin-top: 0; }
 
     /* Discard Checkbox + Small Button Row */
     .discard-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 4px 2px; }
@@ -325,13 +329,82 @@
       </div>
       <div id="sparePartsList" class="history-body"></div>
       <div class="history-footer">
-        <div class="history-total-bar">
-          <div class="history-total-line">
-            <span>Total Spare Units</span>
-            <span id="sparePartsTotalCount">0 units</span>
+        <div class="spare-total-row">
+          <div class="history-total-bar">
+            <div class="history-total-line">
+              <span>Total Spare Units</span>
+              <span id="sparePartsTotalCount">0 units</span>
+            </div>
           </div>
+          <button type="button" class="btn-spare-new" onclick="openNewSparePartModal()">New</button>
         </div>
         <button type="button" class="history-close-btn" onclick="closeSparePartsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Spare Part Modal -->
+  <div id="newSparePartModal" class="modal-overlay" style="z-index: 10002;">
+    <div class="room-modal-box">
+      <div class="history-header">
+        <h3>Add New Spare Part</h3>
+        <div class="history-subtitle">Log new spare part into Spare_Parts sheet</div>
+      </div>
+      <div class="room-modal-body">
+        <div id="newSpareStatus" class="reg-status"></div>
+        <form id="newSparePartForm">
+          <div class="field">
+            <label for="spareItemSelect">Item *</label>
+            <select id="spareItemSelect" required>
+              <option value="" disabled selected>Select item...</option>
+              <option value="New Color/BK Print Head">New Color/BK Print Head</option>
+              <option value="New Color Printer Head">New Color Printer Head</option>
+              <option value="New B/K Printer Head">New B/K Printer Head</option>
+              <option value="Cable">Cable</option>
+            </select>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="spareBrandSelect">Brand *</label>
+              <select id="spareBrandSelect" required onchange="onSpareBrandChange()">
+                <option value="" disabled selected>Loading...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="spareModelSelect">Model *</label>
+              <select id="spareModelSelect" required>
+                <option value="" disabled selected>Select brand first</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="spareUnitInput">Unit *</label>
+              <input type="number" id="spareUnitInput" min="1" step="1" value="1" required>
+            </div>
+            <div class="field">
+              <label for="spareDateInput">Purchased Date <span class="hint">(DD-MM-YY)</span></label>
+              <input type="text" id="spareDateInput" required placeholder="DD-MM-YY">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="sparePoNoInput">PO No</label>
+            <input type="text" id="sparePoNoInput" placeholder="e.g., IT2601-002">
+          </div>
+
+          <div class="field">
+            <label for="spareRemarksInput">Remarks</label>
+            <textarea id="spareRemarksInput" rows="2" placeholder="Optional remarks (e.g., From IT2512-002 Request)..."></textarea>
+          </div>
+
+          <div class="room-btn-row">
+            <button type="button" class="btn-room-cancel" onclick="closeNewSparePartModal()">Cancel</button>
+            <button type="submit" id="confirmNewSpareBtn" class="btn-spare-ok">Okay</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -523,6 +596,7 @@
     let currentAssetRemarks = '';
     let roomAutoCloseTimer = null;
     let roomCountdownInterval = null;
+    let assetBrandModelMap = {};
 
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.ready();
@@ -536,6 +610,19 @@
       const div = document.createElement('div');
       div.textContent = text ?? '';
       return div.innerHTML;
+    }
+
+    function getMyanmarDateDDMMYY() {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Yangon',
+        day: '2-digit',
+        month: '2-digit',
+        year: '2-digit'
+      }).formatToParts(new Date());
+      const d = parts.find(p => p.type === 'day')?.value || '01';
+      const m = parts.find(p => p.type === 'month')?.value || '01';
+      const y = parts.find(p => p.type === 'year')?.value || '26';
+      return `${d}-${m}-${y}`;
     }
 
     function showFloatingMenu() {
@@ -646,6 +733,129 @@
         totalEl.textContent = '-';
       }
     }
+
+    /* ================= ADD NEW SPARE PART ================= */
+    function closeNewSparePartModal() {
+      document.getElementById('newSparePartModal').style.display = 'none';
+    }
+
+    function onSpareBrandChange() {
+      const brandVal = document.getElementById('spareBrandSelect').value;
+      const modelSelect = document.getElementById('spareModelSelect');
+      const models = brandVal && assetBrandModelMap[brandVal] ? Array.from(assetBrandModelMap[brandVal]).sort() : [];
+
+      if (models.length === 0) {
+        modelSelect.innerHTML = '<option value="" disabled selected>No models found</option>';
+        return;
+      }
+
+      modelSelect.innerHTML = '<option value="" disabled selected>Select model...</option>' +
+        models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    }
+
+    async function loadAssetBrandsAndModels() {
+      const brandSelect = document.getElementById('spareBrandSelect');
+      const modelSelect = document.getElementById('spareModelSelect');
+
+      brandSelect.innerHTML = '<option value="" disabled selected>Loading...</option>';
+      modelSelect.innerHTML = '<option value="" disabled selected>Select brand first</option>';
+
+      try {
+        const body = new URLSearchParams({ action: 'getAssetModels' });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const data = rawText === 'Accepted' ? { assets: [] } : JSON.parse(rawText);
+        const rows = Array.isArray(data.assets) ? data.assets : (Array.isArray(data) ? data : []);
+
+        assetBrandModelMap = {};
+        rows.forEach((row) => {
+          const b = String(row.brand ?? row['Brand (B)'] ?? row['Brand'] ?? row['1'] ?? '').trim();
+          const m = String(row.model ?? row['Model (C)'] ?? row['Model'] ?? row['2'] ?? '').trim();
+          if (!b) return;
+          if (!assetBrandModelMap[b]) assetBrandModelMap[b] = new Set();
+          if (m) assetBrandModelMap[b].add(m);
+        });
+
+        const brands = Object.keys(assetBrandModelMap).sort();
+        if (brands.length === 0) {
+          brandSelect.innerHTML = '<option value="" disabled selected>No brands found</option>';
+          return;
+        }
+
+        brandSelect.innerHTML = '<option value="" disabled selected>Select brand...</option>' +
+          brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      } catch (err) {
+        brandSelect.innerHTML = '<option value="" disabled selected>Error loading</option>';
+      }
+    }
+
+    function openNewSparePartModal() {
+      document.getElementById('newSparePartForm').reset();
+      document.getElementById('spareUnitInput').value = '1';
+      document.getElementById('spareDateInput').value = getMyanmarDateDDMMYY();
+
+      const statusBox = document.getElementById('newSpareStatus');
+      statusBox.textContent = '';
+      statusBox.className = 'reg-status';
+
+      const btn = document.getElementById('confirmNewSpareBtn');
+      btn.disabled = false;
+      btn.textContent = 'Okay';
+
+      document.getElementById('newSparePartModal').style.display = 'flex';
+      loadAssetBrandsAndModels();
+    }
+
+    document.getElementById('newSparePartForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const itemVal = document.getElementById('spareItemSelect').value;
+      const brandVal = document.getElementById('spareBrandSelect').value;
+      const modelVal = document.getElementById('spareModelSelect').value;
+      const unitCount = Math.max(1, parseInt(document.getElementById('spareUnitInput').value, 10) || 1);
+      const dateVal = document.getElementById('spareDateInput').value.trim();
+      const poNoVal = document.getElementById('sparePoNoInput').value.trim();
+      const remarksVal = document.getElementById('spareRemarksInput').value.trim();
+
+      const btn = document.getElementById('confirmNewSpareBtn');
+      const statusBox = document.getElementById('newSpareStatus');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      statusBox.className = 'reg-status info';
+      statusBox.textContent = `Adding ${unitCount} ${unitCount === 1 ? 'row' : 'rows'} to Spare_Parts sheet...`;
+
+      try {
+        for (let i = 0; i < unitCount; i++) {
+          const body = new URLSearchParams({
+            action: 'addSparePart',
+            item: itemVal,
+            brand: brandVal,
+            model: modelVal,
+            unit: '1',
+            purchasedDate: dateVal,
+            poNo: poNoVal,
+            remarks: remarksVal
+          });
+          const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+          const rawText = await res.text();
+          const result = rawText === 'Accepted' ? { success: true } : JSON.parse(rawText);
+          if (!result.success) throw new Error('Save failed');
+        }
+
+        statusBox.className = 'reg-status success';
+        statusBox.textContent = `Added ${unitCount} x ${itemVal} (${brandVal} ${modelVal}).`;
+        btn.textContent = 'Saved ✓';
+
+        setTimeout(() => {
+          closeNewSparePartModal();
+          openSparePartsModal();
+        }, 1200);
+      } catch (err) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Error saving spare part. Please check Make.com scenario.';
+        btn.disabled = false;
+        btn.textContent = 'Okay';
+      }
+    });
 
     /* ================= MMK MANDATORY RULE ================= */
     function isServiceOrPartSelected() {
