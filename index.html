@@ -385,8 +385,8 @@
               <input type="number" id="spareUnitInput" value="1" readonly required>
             </div>
             <div class="field">
-              <label for="spareDateInput">Purchased Date <span class="hint">(DD-MM-YY)</span></label>
-              <input type="text" id="spareDateInput" required placeholder="DD-MM-YY">
+              <label for="spareDateInput">Purchased Date <span class="hint">(MM Time)</span></label>
+              <input type="date" id="spareDateInput" required>
             </div>
           </div>
 
@@ -623,17 +623,25 @@
       return div.innerHTML;
     }
 
-    function getMyanmarDateDDMMYY() {
+    function getMyanmarDateISO() {
       const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Yangon',
-        day: '2-digit',
+        year: 'numeric',
         month: '2-digit',
-        year: '2-digit'
+        day: '2-digit'
       }).formatToParts(new Date());
-      const d = parts.find(p => p.type === 'day')?.value || '01';
+      const y = parts.find(p => p.type === 'year')?.value || '2026';
       const m = parts.find(p => p.type === 'month')?.value || '01';
-      const y = parts.find(p => p.type === 'year')?.value || '26';
-      return `${d}-${m}-${y}`;
+      const d = parts.find(p => p.type === 'day')?.value || '01';
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateDDMMMYY(isoDateStr) {
+      if (!isoDateStr || !isoDateStr.includes('-')) return isoDateStr;
+      const [y, m, d] = isoDateStr.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthName = months[parseInt(m, 10) - 1] || m;
+      return `${d}-${monthName}-${y.slice(-2)}`;
     }
 
     function showFloatingMenu() {
@@ -803,7 +811,7 @@
     function openNewSparePartModal() {
       document.getElementById('newSparePartForm').reset();
       document.getElementById('spareUnitInput').value = '1';
-      document.getElementById('spareDateInput').value = getMyanmarDateDDMMYY();
+      document.getElementById('spareDateInput').value = getMyanmarDateISO();
 
       const statusBox = document.getElementById('newSpareStatus');
       statusBox.textContent = '';
@@ -822,7 +830,7 @@
       const itemVal = document.getElementById('spareItemSelect').value;
       const brandVal = document.getElementById('spareBrandSelect').value;
       const modelVal = document.getElementById('spareModelSelect').value;
-      const dateVal = document.getElementById('spareDateInput').value.trim();
+      const dateVal = formatDateDDMMMYY(document.getElementById('spareDateInput').value.trim());
       const priceMMKVal = document.getElementById('sparePriceMMKInput').value.trim();
       const priceUSDVal = document.getElementById('sparePriceUSDInput').value.trim();
       const poNoVal = document.getElementById('sparePoNoInput').value.trim();
