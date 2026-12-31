@@ -145,6 +145,17 @@
     .history-total-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .history-total-line span:last-child { white-space: nowrap; }
 
+    /* Inventory Access & Printer Inventory Modal */
+    .btn-inventory-unlock { background: #16a34a; margin-top: 0; }
+    .inventory-summary-bar { margin: 12px 16px 6px; padding: 10px 14px; background: #ecfdf5; border: 1px solid #86efac; color: #15803d; border-radius: 10px; font-size: 0.92rem; font-weight: 700; text-align: center; }
+    .inv-item-row { padding: 11px 0; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; line-height: 1.4; }
+    .inv-item-row:last-child { border-bottom: none; }
+    .inv-row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+    .inv-asset-name { font-weight: 700; color: #0f172a; }
+    .inv-model { font-weight: 700; color: #2563eb; white-space: nowrap; }
+    .inv-row-bottom { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.84rem; color: #475569; }
+    .inv-row-bottom strong { color: #0f172a; font-weight: 700; }
+
     /* At Service Modal */
     .at-service-summary-bar { margin: 12px 16px 6px; padding: 10px 14px; background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; font-size: 0.92rem; font-weight: 700; text-align: center; }
     .at-service-asset { font-weight: 700; color: #0f172a; }
@@ -207,7 +218,7 @@
   <div id="fabMenuWrap" class="fab-menu-wrap">
     <button type="button" id="fabDotBtn" class="fab-dot-btn" aria-label="Open menu" aria-expanded="false" onclick="toggleFabMenu(event)">⋮</button>
     <div class="fab-slide-items">
-      <button type="button" class="fab-action-btn inventory" onclick="closeFabMenu(); alert('Inventory view will be connected in the next step.')">📦 Inventory</button>
+      <button type="button" class="fab-action-btn inventory" onclick="openInventoryAuthModal()">📦 Inventory</button>
       <button type="button" class="fab-action-btn spare-parts" onclick="openSparePartsModal()">🔩 Spare Parts</button>
       <button type="button" class="fab-action-btn at-service" onclick="openAtServiceModal()">🛠️ At Service</button>
       <button type="button" class="fab-action-btn damaged" onclick="openDamagedListModal()">⚠️ Damaged List</button>
@@ -347,6 +358,44 @@
 
       <button type="submit" id="submitBtn" disabled>Submit</button>
     </form>
+  </div>
+
+  <!-- Inventory Access Password Modal -->
+  <div id="inventoryAuthModal" class="modal-overlay" style="z-index: 10004;">
+    <div class="room-modal-box">
+      <div class="room-modal-body" style="padding: 20px 18px 18px;">
+        <h3 style="margin: 0 0 4px; font-size: 1.15rem; color: #0f172a;">Inventory Access</h3>
+        <div class="history-subtitle" style="margin-bottom: 14px;">Enter password to view all printers</div>
+        <form id="inventoryAuthForm" onsubmit="unlockInventory(event)">
+          <div class="field" style="margin-bottom: 12px;">
+            <div class="pw-wrap">
+              <input type="password" id="invPasswordInput" placeholder="Enter password..." autocomplete="off">
+              <button type="button" class="pw-eye-btn" aria-label="Toggle password visibility" onclick="toggleInvPassword()">👁</button>
+            </div>
+          </div>
+          <div id="invAuthStatus" class="reg-status" style="text-align:center;"></div>
+          <div class="room-btn-row">
+            <button type="button" class="btn-room-cancel" onclick="closeInventoryAuthModal()">Cancel</button>
+            <button type="submit" id="invUnlockBtn" class="btn-inventory-unlock">Unlock</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printer Inventory Modal -->
+  <div id="inventoryListModal" class="modal-overlay">
+    <div class="history-modal-box">
+      <div class="history-header">
+        <h3>Printer Inventory</h3>
+        <div class="history-subtitle">Includes all active &amp; damaged assets</div>
+      </div>
+      <div id="inventoryTotalBar" class="inventory-summary-bar">Total : 0 Printers</div>
+      <div id="inventoryListBody" class="history-body"></div>
+      <div class="history-footer">
+        <button type="button" class="history-close-btn" onclick="closeInventoryListModal()">Close</button>
+      </div>
+    </div>
   </div>
 
   <!-- Spare Parts Modal -->
@@ -835,6 +884,105 @@
       const box = document.getElementById('statusBox');
       box.textContent = '';
       box.className = 'status';
+    }
+
+    /* ================= PRINTER INVENTORY ================= */
+    function openInventoryAuthModal() {
+      closeFabMenu();
+      const pwInput = document.getElementById('invPasswordInput');
+      pwInput.value = '';
+      pwInput.type = 'password';
+
+      const statusBox = document.getElementById('invAuthStatus');
+      statusBox.textContent = '';
+      statusBox.className = 'reg-status';
+
+      document.getElementById('inventoryAuthModal').style.display = 'flex';
+      setTimeout(() => pwInput.focus(), 50);
+    }
+
+    function closeInventoryAuthModal() {
+      document.getElementById('inventoryAuthModal').style.display = 'none';
+    }
+
+    function toggleInvPassword() {
+      const input = document.getElementById('invPasswordInput');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    async function unlockInventory(e) {
+      e.preventDefault();
+      const pwVal = document.getElementById('invPasswordInput').value;
+      const statusBox = document.getElementById('invAuthStatus');
+
+      if (!pwVal) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Please enter the password.';
+        return;
+      }
+
+      const isValid = await verifyAdminPassword(pwVal);
+      if (!isValid) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Incorrect password. Please try again.';
+        return;
+      }
+
+      closeInventoryAuthModal();
+      openInventoryListModal();
+    }
+
+    function closeInventoryListModal() {
+      document.getElementById('inventoryListModal').style.display = 'none';
+    }
+
+    async function openInventoryListModal() {
+      const bodyEl = document.getElementById('inventoryListBody');
+      const totalBar = document.getElementById('inventoryTotalBar');
+
+      bodyEl.innerHTML = '<div class="history-empty">Loading printer inventory...</div>';
+      totalBar.textContent = 'Total : ...';
+      document.getElementById('inventoryListModal').style.display = 'flex';
+
+      try {
+        const body = new URLSearchParams({ action: 'getAssetModels' });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const data = rawText === 'Accepted' ? { assets: [] } : JSON.parse(rawText);
+        const rows = Array.isArray(data.assets) ? data.assets : (Array.isArray(data) ? data : []);
+
+        const printers = rows.map((row) => ({
+          assetName: String(row.assetName ?? row['Asset Name'] ?? row['Asset Name (D)'] ?? row['3'] ?? '').trim(),
+          brand: String(row.brand ?? row['Brand (B)'] ?? row['Brand'] ?? row['1'] ?? '').trim(),
+          model: String(row.model ?? row['Model (C)'] ?? row['Model'] ?? row['2'] ?? '').trim(),
+          roomNo: String(row.roomNo ?? row['Room No (F)'] ?? row['Room No'] ?? row['5'] ?? '').trim(),
+          campus: String(row.campus ?? row.campusName ?? row['Campus (G)'] ?? row['Campus'] ?? row['6'] ?? '').trim()
+        })).filter(p => p.assetName !== '');
+
+        const count = printers.length;
+        totalBar.textContent = `Total : ${count} ${count === 1 ? 'Printer' : 'Printers'}`;
+
+        if (count === 0) {
+          bodyEl.innerHTML = '<div class="history-empty">No printers found in Asset_ID sheet.</div>';
+          return;
+        }
+
+        bodyEl.innerHTML = printers.map((p, idx) => `
+          <div class="inv-item-row">
+            <div class="inv-row-top">
+              <span class="inv-asset-name">${idx + 1}. ${escapeHtml(p.assetName)}</span>
+              <span class="inv-model">${escapeHtml([p.brand, p.model].filter(Boolean).join(' '))}</span>
+            </div>
+            <div class="inv-row-bottom">
+              <span>Room No: <strong>${escapeHtml(p.roomNo || '-')}</strong></span>
+              <span>Campus: <strong>${escapeHtml(p.campus || '-')}</strong></span>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        bodyEl.innerHTML = '<div class="history-empty" style="color:#991b1b;">Error loading inventory. Please check Make.com scenario.</div>';
+        totalBar.textContent = 'Total : -';
+      }
     }
 
     /* ================= AT SERVICE MODAL ================= */
