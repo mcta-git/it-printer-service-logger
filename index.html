@@ -150,6 +150,25 @@
     .at-service-asset { font-weight: 700; color: #0f172a; }
     .at-service-model { font-weight: 700; color: #d97706; white-space: nowrap; }
 
+    /* Damaged & Discarded List Modal */
+    .damaged-summary-bar { margin: 12px 16px 6px; padding: 10px 14px; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 10px; font-size: 0.92rem; font-weight: 700; text-align: center; }
+    .damaged-item-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
+    .damaged-item-row:last-child { border-bottom: none; }
+    .damaged-item-row input[type="checkbox"] { width: 17px; height: 17px; min-width: 17px; margin: 2px 0 0; cursor: pointer; accent-color: #dc2626; }
+    .damaged-item-info { flex: 1; min-width: 0; }
+    .damaged-item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+    .damaged-item-asset { font-weight: 700; color: #0f172a; font-size: 0.92rem; }
+    .damaged-item-model { font-weight: 700; color: #dc2626; font-size: 0.88rem; white-space: nowrap; }
+    .damaged-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #fee2e2; color: #991b1b; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; }
+    .damaged-remarks { font-size: 0.82rem; color: #475569; line-height: 1.35; }
+    .btn-discard-sold { background: #dc2626; margin-top: 0; }
+    .btn-discard-sold:disabled { background: #fee2e2; color: #b91c1c; opacity: 0.85; cursor: not-allowed; }
+
+    /* Password Input with Eye Toggle */
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 40px; border: 1.5px solid #d97706; }
+    .pw-eye-btn { position: absolute; right: 6px; width: 32px; height: 32px; margin: 0; padding: 0; background: transparent; color: #475569; border: none; font-size: 1rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
     /* Spare Parts Row Badge & Total + New Button Row (3:1 split) */
     .spare-count-badge { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; white-space: nowrap; }
     .spare-total-row { display: flex; align-items: stretch; gap: 8px; margin-bottom: 12px; }
@@ -188,7 +207,7 @@
       <button type="button" class="fab-action-btn inventory" onclick="closeFabMenu(); alert('Inventory view will be connected in the next step.')">📦 Inventory</button>
       <button type="button" class="fab-action-btn spare-parts" onclick="openSparePartsModal()">🔩 Spare Parts</button>
       <button type="button" class="fab-action-btn at-service" onclick="openAtServiceModal()">🛠️ At Service</button>
-      <button type="button" class="fab-action-btn damaged" onclick="closeFabMenu(); alert('Damaged List will be connected in the next step.')">⚠️ Damaged List</button>
+      <button type="button" class="fab-action-btn damaged" onclick="openDamagedListModal()">⚠️ Damaged List</button>
     </div>
   </div>
 
@@ -605,6 +624,45 @@
     </div>
   </div>
 
+  <!-- Damaged & Discarded List Modal -->
+  <div id="damagedListModal" class="modal-overlay">
+    <div class="history-modal-box">
+      <div class="history-header">
+        <h3>Damaged &amp; Discarded List</h3>
+        <div class="history-subtitle">Select damaged asset(s) to move to Damaged_To_be_Sold</div>
+      </div>
+      <div id="damagedTotalBar" class="damaged-summary-bar">Total : 0 Damaged</div>
+      <div id="damagedListBody" class="history-body"></div>
+      <div class="history-footer">
+        <div class="room-btn-row">
+          <button type="button" class="history-close-btn" onclick="closeDamagedListModal()">Close</button>
+          <button type="button" id="discardToSoldBtn" class="btn-discard-sold" disabled onclick="openDiscardToSoldModal()">Discard To Be Sold</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discard To Be Sold Password Confirmation Modal -->
+  <div id="discardToSoldModal" class="modal-overlay" style="z-index: 10003;">
+    <div class="modal-box">
+      <div class="modal-icon danger">!</div>
+      <h3 class="modal-title">Discard To Be Sold?</h3>
+      <p id="discardToSoldSummary" class="modal-msg"></p>
+      <div class="field" style="text-align:left;">
+        <label for="soldPasswordInput">Password *</label>
+        <div class="pw-wrap">
+          <input type="password" id="soldPasswordInput" placeholder="Enter password..." autocomplete="off">
+          <button type="button" class="pw-eye-btn" aria-label="Toggle password visibility" onclick="toggleSoldPassword()">👁</button>
+        </div>
+      </div>
+      <div id="soldStatusBox" class="reg-status" style="text-align:center;"></div>
+      <div class="room-btn-row">
+        <button type="button" class="btn-room-cancel" onclick="closeDiscardToSoldModal()">Cancel</button>
+        <button type="button" id="confirmSoldBtn" class="btn-discard-confirm" onclick="confirmDiscardToSold()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Success Modal -->
   <div id="successModal" class="modal-overlay">
     <div class="modal-box">
@@ -650,6 +708,7 @@
     let roomCountdownInterval = null;
     let assetBrandModelMap = {};
     let availableSpareRows = []; // [{ item, brand, model, rowNumber, poNo }]
+    let damagedAssetsCache = [];
 
     if (window.Telegram && window.Telegram.WebApp) {
       window.Telegram.WebApp.ready();
@@ -676,6 +735,19 @@
       const m = parts.find(p => p.type === 'month')?.value || '01';
       const d = parts.find(p => p.type === 'day')?.value || '01';
       return `${y}-${m}-${d}`;
+    }
+
+    function getMyanmarDateDDMMYY() {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Yangon',
+        year: '2-digit',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const d = parts.find(p => p.type === 'day')?.value || '01';
+      const m = parts.find(p => p.type === 'month')?.value || '01';
+      const y = parts.find(p => p.type === 'year')?.value || '26';
+      return `${d}-${m}-${y}`;
     }
 
     function formatDateDDMMMYY(isoDateStr) {
@@ -819,6 +891,187 @@
       } catch (err) {
         listEl.innerHTML = '<div class="history-empty" style="color:#991b1b;">Error loading devices. Please check Make.com scenario.</div>';
         totalBar.textContent = 'Total : -';
+      }
+    }
+
+    /* ================= DAMAGED LIST & DISCARD TO BE SOLD ================= */
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function verifyAdminPassword(input) {
+      const inputHash = await sha256Hex(input);
+      const expectedHash = await sha256Hex('mctait@dmin2026');
+      return inputHash === expectedHash;
+    }
+
+    function closeDamagedListModal() {
+      document.getElementById('damagedListModal').style.display = 'none';
+    }
+
+    function updateDiscardToSoldButton() {
+      const checked = document.querySelectorAll('.damaged-select-cb:checked').length;
+      document.getElementById('discardToSoldBtn').disabled = checked === 0;
+    }
+
+    async function openDamagedListModal() {
+      closeFabMenu();
+      const bodyEl = document.getElementById('damagedListBody');
+      const totalBar = document.getElementById('damagedTotalBar');
+      const btn = document.getElementById('discardToSoldBtn');
+
+      bodyEl.innerHTML = '<div class="history-empty">Loading damaged assets...</div>';
+      totalBar.textContent = 'Total : ...';
+      btn.disabled = true;
+      document.getElementById('damagedListModal').style.display = 'flex';
+
+      try {
+        const body = new URLSearchParams({ action: 'getAssetModels' });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const data = rawText === 'Accepted' ? { assets: [] } : JSON.parse(rawText);
+        const rows = Array.isArray(data.assets) ? data.assets : (Array.isArray(data) ? data : []);
+
+        damagedAssetsCache = rows.filter((row) => {
+          const cond = String(
+            row.condition ?? row['Condition (M)'] ?? row['Condition'] ?? row['12'] ?? ''
+          ).trim().toLowerCase();
+          return cond.includes('damaged');
+        }).map((row) => ({
+          rowNumber: row.rowNumber ?? row.__ROW_NUMBER__ ?? row.row ?? '',
+          brand: String(row.brand ?? row['Brand (B)'] ?? row['Brand'] ?? row['1'] ?? '').trim(),
+          model: String(row.model ?? row['Model (C)'] ?? row['Model'] ?? row['2'] ?? '').trim(),
+          assetName: String(row.assetName ?? row['Asset Name'] ?? row['Asset Name (D)'] ?? row['3'] ?? 'Unknown').trim(),
+          serialNo: String(row.serialNo ?? row['Serial No (E)'] ?? row['Serial No'] ?? row['4'] ?? '').trim(),
+          roomNo: String(row.roomNo ?? row['Room No (F)'] ?? row['Room No'] ?? row['5'] ?? '').trim(),
+          remarks: String(row.remarks ?? row['Remarks (L)'] ?? row['Remarks'] ?? row['11'] ?? '').trim(),
+          condition: String(row.condition ?? row['Condition (M)'] ?? row['Condition'] ?? row['12'] ?? 'Damaged & Discarded').trim()
+        }));
+
+        const count = damagedAssetsCache.length;
+        totalBar.textContent = `Total : ${count} Damaged`;
+
+        if (count === 0) {
+          bodyEl.innerHTML = '<div class="history-empty">No damaged &amp; discarded printers found.</div>';
+          return;
+        }
+
+        bodyEl.innerHTML = damagedAssetsCache.map((d, idx) => `
+          <div class="damaged-item-row">
+            <input type="checkbox" class="damaged-select-cb" data-idx="${idx}" onchange="updateDiscardToSoldButton()">
+            <div class="damaged-item-info">
+              <div class="damaged-item-top">
+                <span class="damaged-item-asset">${idx + 1}. ${escapeHtml(d.assetName)}</span>
+                <span class="damaged-item-model">${escapeHtml([d.brand, d.model].filter(Boolean).join(' '))}</span>
+              </div>
+              <div class="damaged-badge">${escapeHtml(d.condition)}</div>
+              <div class="damaged-remarks"><strong>Remarks:</strong> ${escapeHtml(d.remarks || '-')}</div>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        bodyEl.innerHTML = '<div class="history-empty" style="color:#991b1b;">Error loading damaged assets. Please check Make.com.</div>';
+        totalBar.textContent = 'Total : -';
+      }
+    }
+
+    function toggleSoldPassword() {
+      const input = document.getElementById('soldPasswordInput');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function openDiscardToSoldModal() {
+      const selected = Array.from(document.querySelectorAll('.damaged-select-cb:checked'))
+        .map(cb => damagedAssetsCache[Number(cb.dataset.idx)])
+        .filter(Boolean);
+      if (selected.length === 0) return;
+
+      const namesHtml = selected.map(s => `<strong>${escapeHtml(s.assetName)}</strong>`).join(', ');
+      document.getElementById('discardToSoldSummary').innerHTML =
+        `Move <strong>${selected.length}</strong> selected asset(s) to <strong>Damaged_To_be_Sold</strong> and delete from <strong>Asset_ID</strong>?<br><br>${namesHtml}<br><span style="color:#64748b;font-size:0.84rem;">Date logged: ${getMyanmarDateDDMMYY()}</span>`;
+
+      const pwInput = document.getElementById('soldPasswordInput');
+      pwInput.value = '';
+      pwInput.type = 'password';
+
+      const statusBox = document.getElementById('soldStatusBox');
+      statusBox.textContent = '';
+      statusBox.className = 'reg-status';
+
+      const btn = document.getElementById('confirmSoldBtn');
+      btn.disabled = false;
+      btn.textContent = 'Confirm';
+
+      document.getElementById('discardToSoldModal').style.display = 'flex';
+      setTimeout(() => pwInput.focus(), 50);
+    }
+
+    function closeDiscardToSoldModal() {
+      document.getElementById('discardToSoldModal').style.display = 'none';
+    }
+
+    async function confirmDiscardToSold() {
+      const pwVal = document.getElementById('soldPasswordInput').value;
+      const statusBox = document.getElementById('soldStatusBox');
+      const btn = document.getElementById('confirmSoldBtn');
+
+      if (!pwVal) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Please enter the admin password.';
+        return;
+      }
+
+      const isValid = await verifyAdminPassword(pwVal);
+      if (!isValid) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Incorrect password. Please try again.';
+        return;
+      }
+
+      const selected = Array.from(document.querySelectorAll('.damaged-select-cb:checked'))
+        .map(cb => damagedAssetsCache[Number(cb.dataset.idx)])
+        .filter(Boolean);
+
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+      statusBox.className = 'reg-status info';
+      statusBox.textContent = `Moving ${selected.length} asset(s)...`;
+
+      const handoverDate = formatDateDDMMMYY(getMyanmarDateISO());
+
+      try {
+        for (const item of selected) {
+          const body = new URLSearchParams({
+            action: 'moveToSold',
+            rowNumber: String(item.rowNumber || ''),
+            brand: item.brand,
+            model: item.model,
+            assetName: item.assetName,
+            serialNo: item.serialNo,
+            roomNo: item.roomNo,
+            dateHandover: handoverDate,
+            remarks: item.remarks
+          });
+          const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+          const rawText = await res.text();
+          const result = rawText === 'Accepted' ? { success: true } : JSON.parse(rawText);
+          if (!result.success) throw new Error(`Failed for ${item.assetName}`);
+        }
+
+        statusBox.className = 'reg-status success';
+        statusBox.textContent = `Moved ${selected.length} asset(s) to Damaged_To_be_Sold.`;
+        btn.textContent = 'Done ✓';
+
+        setTimeout(() => {
+          closeDiscardToSoldModal();
+          openDamagedListModal();
+        }, 1200);
+      } catch (err) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Error moving asset(s). Please check Make.com route.';
+        btn.disabled = false;
+        btn.textContent = 'Confirm';
       }
     }
 
