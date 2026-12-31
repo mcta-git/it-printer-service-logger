@@ -729,6 +729,9 @@
     const WEBHOOK_URL = 'https://hook.us2.make.com/7t40ee6t6iykglecdjxliam3pvge9mq6';
     const ASSET_PREFIX = 'MCTA-IT PRT_';
 
+    // Your SHA-256 hash for Inventory & Discard To Be Sold password:
+    const INVENTORY_PASSWORD_HASH = 'f1c47c56a4430914527bda846a0fdaff9b4ebdc2b9746acff5ef15789c76c5fc';
+
     const DEFAULT_PARTS = [
       'New Drum',
       'New Color/BK Print Head',
@@ -1053,8 +1056,7 @@
 
     async function verifyAdminPassword(input) {
       const inputHash = await sha256Hex(input);
-      const expectedHash = await sha256Hex('mctait@dmin2026');
-      return inputHash === expectedHash;
+      return inputHash === INVENTORY_PASSWORD_HASH;
     }
 
     function closeDamagedListModal() {
