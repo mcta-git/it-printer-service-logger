@@ -161,7 +161,10 @@
     .damaged-item-model { font-weight: 700; color: #dc2626; font-size: 0.88rem; white-space: nowrap; }
     .damaged-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #fee2e2; color: #991b1b; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; }
     .damaged-remarks { font-size: 0.82rem; color: #475569; line-height: 1.35; }
-    .btn-discard-sold { background: #dc2626; margin-top: 0; }
+    .damaged-btn-row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; margin-top: 0; }
+    .damaged-btn-row .history-close-btn,
+    .damaged-btn-row .btn-discard-sold { padding: 10px 8px; font-size: 0.88rem; white-space: nowrap; margin-top: 0; border-radius: 10px; }
+    .btn-discard-sold { background: #dc2626; }
     .btn-discard-sold:disabled { background: #fee2e2; color: #b91c1c; opacity: 0.85; cursor: not-allowed; }
 
     /* Password Input with Eye Toggle */
@@ -634,7 +637,7 @@
       <div id="damagedTotalBar" class="damaged-summary-bar">Total : 0 Damaged</div>
       <div id="damagedListBody" class="history-body"></div>
       <div class="history-footer">
-        <div class="room-btn-row">
+        <div class="damaged-btn-row">
           <button type="button" class="history-close-btn" onclick="closeDamagedListModal()">Close</button>
           <button type="button" id="discardToSoldBtn" class="btn-discard-sold" disabled onclick="openDiscardToSoldModal()">Discard To Be Sold</button>
         </div>
