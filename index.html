@@ -790,7 +790,7 @@
           return room === 'at service';
         }).map((row) => ({
           assetName: String(
-            row.assetName ?? row['Asset Name'] ?? row['Asset Name (A)'] ?? row['0'] ?? 'Unknown'
+            row.assetName ?? row['Asset Name'] ?? row['Asset Name (D)'] ?? row['3'] ?? row['Asset Name (A)'] ?? row['0'] ?? 'Unknown'
           ).trim(),
           brand: String(
             row.brand ?? row['Brand (B)'] ?? row['Brand'] ?? row['1'] ?? ''
