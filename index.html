@@ -61,6 +61,12 @@
     .btn-native-scan { background: #0284c7; margin-top: 0; padding: 12px 8px; font-size: 0.95rem; }
     .btn-register { background: #7c3aed; margin-top: 0; padding: 12px 6px; font-size: 0.9rem; white-space: nowrap; }
 
+    /* Register New Printer Modal */
+    .reg-info-box { background: #e0f2fe; border: 1px solid #bae6fd; color: #0369a1; border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; font-weight: 600; margin-bottom: 12px; line-height: 1.4; }
+    .btn-barcode-snap { background: #0284c7; margin-top: 0; margin-bottom: 14px; font-size: 0.95rem; padding: 12px; border-radius: 10px; }
+    .btn-reg-submit { background: #16a34a; margin-top: 0; }
+    .btn-reg-submit:disabled { background: #86efac; color: #166534; }
+
     /* Asset Name + Manual Button Row */
     .asset-input-row { display: flex; gap: 8px; align-items: stretch; }
     .asset-input-row input { flex: 1; min-width: 0; }
@@ -235,7 +241,7 @@
     <!-- Top Action Row: Scan Printer QR + Register -->
     <div class="top-action-row" id="topActionRow">
       <button type="button" id="nativeScanBtn" class="btn-native-scan" onclick="openTelegramQrScanner()">📷 Scan Printer QR</button>
-      <button type="button" id="registerBtn" class="btn-register" onclick="alert('Register modal will be connected in the next step.')">➕ Register</button>
+      <button type="button" id="registerBtn" class="btn-register" onclick="openRegisterModal()">➕ Register</button>
     </div>
 
     <!-- Fallback Browser QR Reader -->
@@ -359,6 +365,93 @@
       <button type="submit" id="submitBtn" disabled>Submit</button>
     </form>
   </div>
+
+  <!-- Register New Printer Modal -->
+  <div id="registerModal" class="modal-overlay">
+    <div class="room-modal-box">
+      <div class="history-header">
+        <h3>Register New Printer</h3>
+        <div class="history-subtitle">New record will be added to Asset_ID sheet</div>
+      </div>
+      <div class="room-modal-body">
+        <div class="reg-info-box">Tap "Snap Barcode Photo" or type the Serial No below.</div>
+        <input type="file" id="barcodeFileInput" accept="image/*" capture="environment" style="display:none;" onchange="handleBarcodePhoto(event)">
+        <button type="button" class="btn-barcode-snap" onclick="document.getElementById('barcodeFileInput').click()">📸 Snap Barcode Photo</button>
+        <div id="regStatusBox" class="reg-status"></div>
+
+        <form id="registerPrinterForm">
+          <div class="field">
+            <label>New Asset ID (Auto-generated) *</label>
+            <input type="text" id="regAssetId" readonly required placeholder="Generating...">
+          </div>
+
+          <div class="field">
+            <label for="regSerialNo">Serial No (From Barcode) *</label>
+            <input type="text" id="regSerialNo" required placeholder="Snap barcode photo or type serial...">
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="regBrand">Brand *</label>
+              <input type="text" id="regBrand" required placeholder="e.g., Epson">
+            </div>
+            <div class="field">
+              <label for="regModel">Model</label>
+              <input type="text" id="regModel" placeholder="e.g., L4150">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="regRoomNo">Room No *</label>
+              <input type="text" id="regRoomNo" required placeholder="e.g., IT Office">
+            </div>
+            <div class="field">
+              <label for="regCampus">Campus *</label>
+              <select id="regCampus" required>
+                <option value="Main Campus" selected>Main Campus</option>
+                <option value="Super City">Super City</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="regPurchasedDate">Purchased Date *</label>
+              <input type="date" id="regPurchasedDate" required>
+            </div>
+            <div class="field">
+              <label>Qty</label>
+              <input type="number" id="regQty" value="1" readonly>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="regPriceMMK">Price (MMK)</label>
+              <input type="number" id="regPriceMMK" min="0" step="1" placeholder="e.g., 1200000">
+            </div>
+            <div class="field">
+              <label for="regWarranty">Warranty</label>
+              <input type="text" id="regWarranty" placeholder="e.g., 1 Year">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="regRemarks">Remarks</label>
+            <textarea id="regRemarks" rows="2" placeholder="Optional remarks..."></textarea>
+          </div>
+
+          <div class="room-btn-row">
+            <button type="button" class="btn-room-cancel" onclick="closeRegisterModal()">Close</button>
+            <button type="submit" id="regSubmitBtn" class="btn-reg-submit">Submit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <!-- Hidden element for decoding barcode photos -->
+  <div id="barcode-temp-reader" style="display:none;"></div>
 
   <!-- Inventory Access Password Modal -->
   <div id="inventoryAuthModal" class="modal-overlay" style="z-index: 10004;">
@@ -888,6 +981,132 @@
       box.textContent = '';
       box.className = 'status';
     }
+
+    /* ================= REGISTER NEW PRINTER ================= */
+    function closeRegisterModal() {
+      document.getElementById('registerModal').style.display = 'none';
+    }
+
+    async function openRegisterModal() {
+      closeFabMenu();
+      document.getElementById('registerPrinterForm').reset();
+      document.getElementById('regQty').value = '1';
+      document.getElementById('regPurchasedDate').value = getMyanmarDateISO();
+      document.getElementById('regAssetId').value = 'Generating...';
+      document.getElementById('regCampus').value = 'Main Campus';
+
+      const statusBox = document.getElementById('regStatusBox');
+      statusBox.textContent = '';
+      statusBox.className = 'reg-status';
+
+      const btn = document.getElementById('regSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submit';
+
+      document.getElementById('registerModal').style.display = 'flex';
+
+      try {
+        const body = new URLSearchParams({ action: 'getAssetModels' });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const data = rawText === 'Accepted' ? { assets: [] } : JSON.parse(rawText);
+        const rows = Array.isArray(data.assets) ? data.assets : (Array.isArray(data) ? data : []);
+
+        let maxNum = 0;
+        rows.forEach((row) => {
+          const name = String(row.assetName ?? row['Asset Name'] ?? row['Asset Name (D)'] ?? row['3'] ?? '').trim();
+          const match = name.match(/(\d+)$/);
+          if (match) {
+            const num = parseInt(match[1], 10);
+            if (num > maxNum) maxNum = num;
+          }
+        });
+
+        const nextNum = String(maxNum + 1).padStart(3, '0');
+        document.getElementById('regAssetId').value = `${ASSET_PREFIX}${nextNum}`;
+        btn.disabled = false;
+      } catch (err) {
+        document.getElementById('regAssetId').value = '';
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Could not auto-generate Asset ID. Please check Make.com.';
+      }
+    }
+
+    async function handleBarcodePhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const statusBox = document.getElementById('regStatusBox');
+      statusBox.className = 'reg-status info';
+      statusBox.textContent = 'Reading barcode from photo...';
+
+      try {
+        const tempScanner = new Html5Qrcode('barcode-temp-reader');
+        const decodedText = await tempScanner.scanFile(file, false);
+        if (decodedText && decodedText.trim() !== '') {
+          document.getElementById('regSerialNo').value = decodedText.trim();
+          statusBox.className = 'reg-status success';
+          statusBox.textContent = `Barcode detected: ${decodedText.trim()}`;
+        } else {
+          throw new Error('Empty barcode');
+        }
+      } catch (err) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Could not read barcode clearly. Please retake photo or type Serial No manually.';
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    document.getElementById('registerPrinterForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const assetId = document.getElementById('regAssetId').value.trim();
+      if (!assetId || assetId === 'Generating...') return;
+
+      const btn = document.getElementById('regSubmitBtn');
+      const statusBox = document.getElementById('regStatusBox');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      statusBox.className = 'reg-status info';
+      statusBox.textContent = 'Adding new printer to Asset_ID sheet...';
+
+      const rawDate = document.getElementById('regPurchasedDate').value;
+      const body = new URLSearchParams({
+        action: 'registerAsset',
+        assetName: assetId,
+        serialNo: document.getElementById('regSerialNo').value.trim(),
+        brand: document.getElementById('regBrand').value.trim(),
+        model: document.getElementById('regModel').value.trim(),
+        roomNo: document.getElementById('regRoomNo').value.trim(),
+        campus: document.getElementById('regCampus').value,
+        purchasedDate: rawDate ? formatDateDDMMMYY(rawDate) : '',
+        qty: '1',
+        priceMMK: document.getElementById('regPriceMMK').value.trim(),
+        warranty: document.getElementById('regWarranty').value.trim(),
+        remarks: document.getElementById('regRemarks').value.trim()
+      });
+
+      try {
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const result = rawText === 'Accepted' ? { success: true } : JSON.parse(rawText);
+        if (!result.success) throw new Error('Registration failed');
+
+        statusBox.className = 'reg-status success';
+        statusBox.textContent = `${assetId} registered successfully!`;
+        btn.textContent = 'Saved ✓';
+
+        setTimeout(() => {
+          closeRegisterModal();
+          showStatus(`Registered new printer: ${assetId}`, 'success');
+        }, 1200);
+      } catch (err) {
+        statusBox.className = 'reg-status error';
+        statusBox.textContent = 'Error saving new printer. Please check Make.com route.';
+        btn.disabled = false;
+        btn.textContent = 'Submit';
+      }
+    });
 
     /* ================= PRINTER INVENTORY ================= */
     function openInventoryAuthModal() {
