@@ -145,6 +145,11 @@
     .history-total-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .history-total-line span:last-child { white-space: nowrap; }
 
+    /* At Service Modal */
+    .at-service-summary-bar { margin: 12px 16px 6px; padding: 10px 14px; background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; font-size: 0.92rem; font-weight: 700; text-align: center; }
+    .at-service-asset { font-weight: 700; color: #0f172a; }
+    .at-service-model { font-weight: 700; color: #d97706; white-space: nowrap; }
+
     /* Spare Parts Row Badge & Total + New Button Row (3:1 split) */
     .spare-count-badge { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; white-space: nowrap; }
     .spare-total-row { display: flex; align-items: stretch; gap: 8px; margin-bottom: 12px; }
@@ -182,7 +187,7 @@
     <div class="fab-slide-items">
       <button type="button" class="fab-action-btn inventory" onclick="closeFabMenu(); alert('Inventory view will be connected in the next step.')">📦 Inventory</button>
       <button type="button" class="fab-action-btn spare-parts" onclick="openSparePartsModal()">🔩 Spare Parts</button>
-      <button type="button" class="fab-action-btn at-service" onclick="closeFabMenu(); alert('At Service view will be connected in the next step.')">🛠️ At Service</button>
+      <button type="button" class="fab-action-btn at-service" onclick="openAtServiceModal()">🛠️ At Service</button>
       <button type="button" class="fab-action-btn damaged" onclick="closeFabMenu(); alert('Damaged List will be connected in the next step.')">⚠️ Damaged List</button>
     </div>
   </div>
@@ -585,6 +590,21 @@
     </div>
   </div>
 
+  <!-- Devices At Service Center Modal -->
+  <div id="atServiceModal" class="modal-overlay">
+    <div class="history-modal-box">
+      <div class="history-header">
+        <h3>Devices At Service Center</h3>
+        <div class="history-subtitle">Printers currently marked as "At Service"</div>
+      </div>
+      <div id="atServiceTotalBar" class="at-service-summary-bar">Total : 0 Devices At Service</div>
+      <div id="atServiceList" class="history-body"></div>
+      <div class="history-footer">
+        <button type="button" class="history-close-btn" onclick="closeAtServiceModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Success Modal -->
   <div id="successModal" class="modal-overlay">
     <div class="modal-box">
@@ -740,6 +760,66 @@
       const box = document.getElementById('statusBox');
       box.textContent = '';
       box.className = 'status';
+    }
+
+    /* ================= AT SERVICE MODAL ================= */
+    function closeAtServiceModal() {
+      document.getElementById('atServiceModal').style.display = 'none';
+    }
+
+    async function openAtServiceModal() {
+      closeFabMenu();
+      const listEl = document.getElementById('atServiceList');
+      const totalBar = document.getElementById('atServiceTotalBar');
+
+      listEl.innerHTML = '<div class="history-empty">Loading devices at service...</div>';
+      totalBar.textContent = 'Total : ...';
+      document.getElementById('atServiceModal').style.display = 'flex';
+
+      try {
+        const body = new URLSearchParams({ action: 'getAssetModels' });
+        const res = await fetch(WEBHOOK_URL, { method: 'POST', body });
+        const rawText = await res.text();
+        const data = rawText === 'Accepted' ? { assets: [] } : JSON.parse(rawText);
+        const rows = Array.isArray(data.assets) ? data.assets : (Array.isArray(data) ? data : []);
+
+        const atServiceDevices = rows.filter((row) => {
+          const room = String(
+            row.roomNo ?? row['Room No'] ?? row['Room No (F)'] ?? row['5'] ?? ''
+          ).trim().toLowerCase();
+          return room === 'at service';
+        }).map((row) => ({
+          assetName: String(
+            row.assetName ?? row['Asset Name'] ?? row['Asset Name (A)'] ?? row['0'] ?? 'Unknown'
+          ).trim(),
+          brand: String(
+            row.brand ?? row['Brand (B)'] ?? row['Brand'] ?? row['1'] ?? ''
+          ).trim(),
+          model: String(
+            row.model ?? row['Model (C)'] ?? row['Model'] ?? row['2'] ?? ''
+          ).trim()
+        }));
+
+        const count = atServiceDevices.length;
+        totalBar.textContent = `Total : ${count} ${count === 1 ? 'Device' : 'Devices'} At Service`;
+
+        if (count === 0) {
+          listEl.innerHTML = '<div class="history-empty">No printers are currently at the service center.</div>';
+          return;
+        }
+
+        listEl.innerHTML = atServiceDevices.map((d, idx) => `
+          <div class="history-row">
+            <div class="history-row-top" style="align-items:center;">
+              <span class="at-service-asset">${idx + 1}. ${escapeHtml(d.assetName)}</span>
+              <span class="at-service-model">${escapeHtml([d.brand, d.model].filter(Boolean).join(' '))}</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        listEl.innerHTML = '<div class="history-empty" style="color:#991b1b;">Error loading devices. Please check Make.com scenario.</div>';
+        totalBar.textContent = 'Total : -';
+      }
     }
 
     /* ================= DEFAULT & SPARE PART FROM IT DROPDOWNS ================= */
